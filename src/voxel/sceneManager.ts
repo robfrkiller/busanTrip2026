@@ -119,7 +119,7 @@ export class SceneManager {
     } else {
       if (stop.id === 'd4-songdo' && this.island) {
         const islandRef = this.island;
-        this.dogs.startCableCarRide(() => islandRef.getSongdoGondolaWorldPos());
+        this.dogs.startCableCarRide(worldPos, () => islandRef.getSongdoGondolaWorldPos(), true);
       }
       this.camGoalTarget.set(worldPos[0], worldPos[1] + 1.15, worldPos[2] - 0.6);
       this.camGoalPos.set(
@@ -188,9 +188,9 @@ export class SceneManager {
     const nextOnSky = this.isSkyTowerStop(stop.id);
 
     if (!this.topDownMode && stop.id === 'd4-songdo' && this.island) {
-      // Continuously ride back and forth on the moving Songdo Marine Cable Car happily!
+      // Walk to the Songdo boarding pier first, then hop on the moving cable car happily!
       const islandRef = this.island;
-      this.dogs.startCableCarRide(() => islandRef.getSongdoGondolaWorldPos());
+      this.dogs.startCableCarRide(worldPos, () => islandRef.getSongdoGondolaWorldPos(), false);
     } else if (!this.topDownMode && !prevOnSky && nextOnSky) {
       const { bottom, top } = this.getSkyTowerShaft();
       this.dogs.startElevatorTo(bottom, top, true);

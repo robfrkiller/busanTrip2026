@@ -235,7 +235,7 @@ export class DogDuo {
   private elevatorAfterHasTarget = false;
 
   // Continuous joyful cable car riding state (Songdo Marine Cable Car)
-  private cableCarRiding = false;
+  private cableCarPhase: 'none' | 'approach' | 'ride' = 'none';
   private getCableCarPos: (() => THREE.Vector3) | null = null;
 
   constructor() {
@@ -354,18 +354,33 @@ export class DogDuo {
     return plane;
   }
 
-  startCableCarRide(getPos: () => THREE.Vector3) {
+  startCableCarRide(stationWorldPos: [number, number, number], getPos: () => THREE.Vector3, instant = false) {
     this.flying = false;
     this.elevatorPhase = 'none';
     this.heroPlane.visible = false;
     this.elevatorPlatform.visible = false;
-    this.cableCarRiding = true;
     this.getCableCarPos = getPos;
-    this.triggerHappy();
+
+    if (instant) {
+      this.cableCarPhase = 'ride';
+      const p = getPos();
+      this.corgi.root.position.set(p.x - 0.62, p.y, p.z + 0.12);
+      this.frenchie.root.position.set(p.x + 0.62, p.y, p.z - 0.12);
+      this.triggerHappy();
+      return;
+    }
+
+    // Walk to the Songdo boarding station first; board once arrived!
+    const [sx, sy, sz] = stationWorldPos;
+    this.cableCarPhase = 'approach';
+    this.corgi.targetPos.set(sx + this.corgi.sideOffset.x, sy, sz + this.corgi.sideOffset.z);
+    this.frenchie.targetPos.set(sx + this.frenchie.sideOffset.x, sy, sz + this.frenchie.sideOffset.z);
+    this.corgi.baseY = sy;
+    this.frenchie.baseY = sy;
   }
 
   stopCableCarRide() {
-    this.cableCarRiding = false;
+    this.cableCarPhase = 'none';
     this.getCableCarPos = null;
     this.corgi.bodyGroup.position.y = 0;
     this.frenchie.bodyGroup.position.y = 0;
@@ -479,8 +494,8 @@ export class DogDuo {
       this.updateFlight(dt);
       return;
     }
-    if (this.cableCarRiding && this.getCableCarPos) {
-      this.updateCableCarRide();
+    if (this.cableCarPhase === 'ride' && this.getCableCarPos) {
+      this.updateCableCarRide(dt);
       return;
     }
     if (this.elevatorPhase === 'ride') {
@@ -489,6 +504,17 @@ export class DogDuo {
     }
     this.updateDog(this.corgi, dt, 5.2);
     this.updateDog(this.frenchie, dt, 4.9);
+
+    if (this.cableCarPhase === 'approach' && this.getCableCarPos) {
+      const dc = Math.hypot(
+        this.corgi.targetPos.x - this.corgi.root.position.x,
+        this.corgi.targetPos.z - this.corgi.root.position.z
+      );
+      if (dc < 0.35) {
+        this.cableCarPhase = 'ride';
+        this.triggerHappy();
+      }
+    }
 
     if (this.elevatorPhase === 'approach') {
       const dc = Math.hypot(
@@ -504,14 +530,21 @@ export class DogDuo {
     }
   }
 
-  private updateCableCarRide() {
+  private updateCableCarRide(dt: number) {
     const p = this.getCableCarPos!();
     const happyHopA = Math.abs(Math.sin(this.elapsed * 7.5)) * 0.34;
     const happyHopB = Math.abs(Math.sin(this.elapsed * 7.5 + 1.6)) * 0.34;
     const wobble = Math.sin(this.elapsed * 5.2) * 0.14;
+    const k = Math.min(1, dt * 8.5);
 
-    this.corgi.root.position.set(p.x - 0.62, p.y, p.z + 0.12);
-    this.frenchie.root.position.set(p.x + 0.62, p.y, p.z - 0.12);
+    // Smoothly hop onto the moving gondola without teleport snapping
+    this.corgi.root.position.x = THREE.MathUtils.lerp(this.corgi.root.position.x, p.x - 0.62, k);
+    this.corgi.root.position.y = THREE.MathUtils.lerp(this.corgi.root.position.y, p.y, k);
+    this.corgi.root.position.z = THREE.MathUtils.lerp(this.corgi.root.position.z, p.z + 0.12, k);
+
+    this.frenchie.root.position.x = THREE.MathUtils.lerp(this.frenchie.root.position.x, p.x + 0.62, k);
+    this.frenchie.root.position.y = THREE.MathUtils.lerp(this.frenchie.root.position.y, p.y, k);
+    this.frenchie.root.position.z = THREE.MathUtils.lerp(this.frenchie.root.position.z, p.z - 0.12, k);
 
     this.corgi.bodyGroup.position.y = happyHopA;
     this.frenchie.bodyGroup.position.y = happyHopB;
