@@ -104,7 +104,15 @@ export class SceneManager {
     if (enabled) {
       this.applyTopDownCamera();
     } else {
-      this.focusStop(day, stopIndex);
+      const stop = day.stops[stopIndex];
+      const worldPos = this.toWorld(stop.position);
+      this.camGoalTarget.set(worldPos[0], worldPos[1] + 1.15, worldPos[2] - 0.6);
+      this.camGoalPos.set(
+        worldPos[0] + stop.cameraOffset[0] * 0.72,
+        worldPos[1] + stop.cameraOffset[1] * 0.92,
+        worldPos[2] + Math.max(9.5, stop.cameraOffset[2] * 1.08)
+      );
+      this.camTransitioning = true;
     }
   }
 
@@ -148,19 +156,6 @@ export class SceneManager {
     this.dogs.setTarget(worldPos, false, viaPlane);
     this.atmosphere.setPeriod(stop.period);
     this.atmosphere.setDroneShow(Boolean(stop.droneShow));
-
-    if (this.topDownMode) {
-      this.applyTopDownCamera();
-    } else {
-      // Frame the dogs cleanly in the foreground with the 3D landmark rising behind them
-      this.camGoalTarget.set(worldPos[0], worldPos[1] + 1.15, worldPos[2] - 0.6);
-      this.camGoalPos.set(
-        worldPos[0] + stop.cameraOffset[0] * 0.72,
-        worldPos[1] + stop.cameraOffset[1] * 0.92,
-        worldPos[2] + Math.max(9.5, stop.cameraOffset[2] * 1.08)
-      );
-      this.camTransitioning = true;
-    }
   }
 
   focusDogs() {
