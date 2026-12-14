@@ -155,6 +155,21 @@ export class SceneManager {
     }
   }
 
+  private isSkyTowerStop(id: string): boolean {
+    return id === 'd3-xthesky' || id === 'd3-starbucks';
+  }
+
+  private getSkyTowerShaft(): { bottom: [number, number, number]; top: [number, number, number] } {
+    // Matches X the SKY (LCT) tower in islandBuilder.ts: local (9.4, _, -1.6), top = 9.175
+    const x = 9.4 * MAP_SCALE;
+    const zBottom = -0.35 * MAP_SCALE; // South facade glass elevator shaft
+    const zTop = -1.6 * MAP_SCALE;     // Center of golden 100F rooftop deck
+    return {
+      bottom: [x, 0.5 * MAP_SCALE, zBottom],
+      top: [x, 9.175 * MAP_SCALE, zTop]
+    };
+  }
+
   focusStop(day: DayItinerary, stopIndex: number) {
     const prevId = this.activeStopId;
     this.activeStopIndex = stopIndex;
@@ -163,7 +178,24 @@ export class SceneManager {
     this.activeStopId = stop.id;
     const worldPos = this.toWorld(stop.position);
     const viaPlane = this.isAirportFlight(prevId, stop.id);
-    this.dogs.setTarget(worldPos, false, viaPlane);
+
+    const prevOnSky = this.isSkyTowerStop(prevId);
+    const nextOnSky = this.isSkyTowerStop(stop.id);
+
+    if (!this.topDownMode && !prevOnSky && nextOnSky) {
+      const { bottom, top } = this.getSkyTowerShaft();
+      this.dogs.startElevatorTo(bottom, top, true);
+    } else if (!this.topDownMode && prevOnSky && !nextOnSky) {
+      const { bottom, top } = this.getSkyTowerShaft();
+      this.dogs.startElevatorTo(bottom, top, false, worldPos);
+    } else if (!this.topDownMode && prevOnSky && nextOnSky) {
+      // Stay up on the golden rooftop when switching between X the SKY (100F) & Starbucks (99F)!
+      const { top } = this.getSkyTowerShaft();
+      this.dogs.setTarget(top, false, false);
+    } else {
+      this.dogs.setTarget(worldPos, false, viaPlane);
+    }
+
     this.atmosphere.setPeriod(stop.period);
     this.atmosphere.setDroneShow(Boolean(stop.droneShow));
   }

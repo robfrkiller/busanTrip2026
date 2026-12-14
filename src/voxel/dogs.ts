@@ -214,6 +214,7 @@ export class DogDuo {
   private corgi: DogRig;
   private frenchie: DogRig;
   private heroPlane: THREE.Group;
+  private elevatorPlatform: THREE.Group;
   private elapsed = 0;
 
   // Flight state for KHH <-> PUS trips
@@ -223,6 +224,15 @@ export class DogDuo {
   private flightStart = new THREE.Vector3();
   private flightEnd = new THREE.Vector3();
   private flightDir = new THREE.Vector3();
+
+  // Vertical elevator state for X the SKY rooftop (100F)
+  private elevatorPhase: 'none' | 'approach' | 'ride' = 'none';
+  private elevatorProgress = 0;
+  private elevatorDuration = 2.2;
+  private elevatorStart = new THREE.Vector3();
+  private elevatorEnd = new THREE.Vector3();
+  private elevatorAfterTarget = new THREE.Vector3();
+  private elevatorAfterHasTarget = false;
 
   constructor() {
     this.group = new THREE.Group();
@@ -276,6 +286,31 @@ export class DogDuo {
     this.heroPlane = this.buildHeroPlane();
     this.heroPlane.visible = false;
     this.group.add(this.heroPlane);
+
+    // Glowing glass elevator platform for ascending/descending X the SKY tower
+    this.elevatorPlatform = this.buildElevatorPlatform();
+    this.elevatorPlatform.visible = false;
+    this.group.add(this.elevatorPlatform);
+  }
+
+  private buildElevatorPlatform(): THREE.Group {
+    const g = new THREE.Group();
+    const floor = voxel(3.2, 0.22, 1.8, 0x4cc9f0);
+    floor.position.y = -0.11;
+    const frameMat = new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.9 });
+    const railBack = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 0.12), frameMat);
+    railBack.position.set(0, 0.5, -0.84);
+    const railL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.1, 1.8), frameMat);
+    railL.position.set(-1.54, 0.5, 0);
+    const railR = railL.clone();
+    railR.position.x = 1.54;
+    const glassBack = new THREE.Mesh(
+      new THREE.BoxGeometry(3.0, 0.95, 0.08),
+      new THREE.MeshBasicMaterial({ color: 0xa5f3fc, transparent: true, opacity: 0.28, depthWrite: false })
+    );
+    glassBack.position.set(0, 0.5, -0.8);
+    g.add(floor, railBack, railL, railR, glassBack);
+    return g;
   }
 
   private attachLocatorPin(root: THREE.Group, hex: number, height: number) {
@@ -315,6 +350,43 @@ export class DogDuo {
     return plane;
   }
 
+  startElevatorTo(
+    shaftBottom: [number, number, number],
+    shaftTop: [number, number, number],
+    goingUp: boolean,
+    finalGroundPos?: [number, number, number]
+  ) {
+    this.flying = false;
+    this.heroPlane.visible = false;
+    this.elevatorPlatform.visible = false;
+
+    if (goingUp) {
+      this.elevatorStart.set(...shaftBottom);
+      this.elevatorEnd.set(...shaftTop);
+      this.elevatorAfterHasTarget = false;
+      this.elevatorPhase = 'approach';
+    } else {
+      this.elevatorStart.set(...shaftTop);
+      this.elevatorEnd.set(...shaftBottom);
+      if (finalGroundPos) {
+        this.elevatorAfterTarget.set(...finalGroundPos);
+        this.elevatorAfterHasTarget = true;
+      } else {
+        this.elevatorAfterHasTarget = false;
+      }
+      // Start riding straight down from rooftop
+      this.elevatorPhase = 'ride';
+      this.elevatorProgress = 0;
+      this.elevatorPlatform.visible = true;
+      this.elevatorPlatform.position.copy(this.elevatorStart);
+    }
+
+    this.corgi.targetPos.set(this.elevatorStart.x - 0.85, this.elevatorStart.y, this.elevatorStart.z);
+    this.frenchie.targetPos.set(this.elevatorStart.x + 0.85, this.elevatorStart.y, this.elevatorStart.z);
+    this.corgi.baseY = this.elevatorStart.y;
+    this.frenchie.baseY = this.elevatorStart.y;
+  }
+
   setTarget(worldPos: [number, number, number], instant = false, viaPlane = false) {
     const [x, y, z] = worldPos;
     this.corgi.targetPos.set(x + this.corgi.sideOffset.x, y, z + this.corgi.sideOffset.z);
@@ -324,7 +396,9 @@ export class DogDuo {
 
     if (instant) {
       this.flying = false;
+      this.elevatorPhase = 'none';
       this.heroPlane.visible = false;
+      this.elevatorPlatform.visible = false;
       this.corgi.root.position.copy(this.corgi.targetPos);
       this.frenchie.root.position.copy(this.frenchie.targetPos);
       this.corgi.root.rotation.z = 0;
@@ -338,10 +412,14 @@ export class DogDuo {
       this.flightEnd.set(x, y, z);
       this.flightProgress = 0;
       this.flying = true;
+      this.elevatorPhase = 'none';
+      this.elevatorPlatform.visible = false;
       this.heroPlane.visible = true;
       this.triggerHappy();
     } else {
       this.flying = false;
+      this.elevatorPhase = 'none';
+      this.elevatorPlatform.visible = false;
       this.heroPlane.visible = false;
       this.corgi.root.rotation.z = 0;
       this.frenchie.root.rotation.z = 0;
@@ -378,8 +456,66 @@ export class DogDuo {
       this.updateFlight(dt);
       return;
     }
+    if (this.elevatorPhase === 'ride') {
+      this.updateElevatorRide(dt);
+      return;
+    }
     this.updateDog(this.corgi, dt, 5.2);
     this.updateDog(this.frenchie, dt, 4.9);
+
+    if (this.elevatorPhase === 'approach') {
+      const dc = Math.hypot(
+        this.corgi.targetPos.x - this.corgi.root.position.x,
+        this.corgi.targetPos.z - this.corgi.root.position.z
+      );
+      if (dc < 0.25) {
+        this.elevatorPhase = 'ride';
+        this.elevatorProgress = 0;
+        this.elevatorPlatform.visible = true;
+        this.elevatorPlatform.position.copy(this.elevatorStart);
+      }
+    }
+  }
+
+  private updateElevatorRide(dt: number) {
+    this.elevatorProgress = Math.min(1, this.elevatorProgress + dt / this.elevatorDuration);
+    const t = this.elevatorProgress;
+    // Smooth elevator ease-in-out
+    const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    const x = THREE.MathUtils.lerp(this.elevatorStart.x, this.elevatorEnd.x, ease);
+    const y = THREE.MathUtils.lerp(this.elevatorStart.y, this.elevatorEnd.y, ease);
+    const z = THREE.MathUtils.lerp(this.elevatorStart.z, this.elevatorEnd.z, ease);
+
+    this.elevatorPlatform.position.set(x, y, z);
+    this.corgi.root.position.set(x - 0.85, y, z);
+    this.frenchie.root.position.set(x + 0.85, y, z);
+    this.corgi.root.rotation.set(0, 0, 0);
+    this.frenchie.root.rotation.set(0, 0, 0);
+    this.corgi.baseY = y;
+    this.frenchie.baseY = y;
+
+    if (this.corgi.tail) this.corgi.tail.rotation.y = Math.sin(this.elapsed * 16) * 0.45;
+    if (this.frenchie.tail) this.frenchie.tail.rotation.y = Math.sin(this.elapsed * 16) * 0.45;
+
+    if (this.elevatorProgress >= 1) {
+      this.elevatorPhase = 'none';
+      this.elevatorPlatform.visible = false;
+      this.triggerHappy();
+      if (this.elevatorAfterHasTarget) {
+        const tx = this.elevatorAfterTarget.x;
+        const ty = this.elevatorAfterTarget.y;
+        const tz = this.elevatorAfterTarget.z;
+        this.corgi.targetPos.set(tx + this.corgi.sideOffset.x, ty, tz + this.corgi.sideOffset.z);
+        this.frenchie.targetPos.set(tx + this.frenchie.sideOffset.x, ty, tz + this.frenchie.sideOffset.z);
+        this.corgi.baseY = ty;
+        this.frenchie.baseY = ty;
+        this.elevatorAfterHasTarget = false;
+      } else {
+        // Stay happily on the X the SKY rooftop observation deck!
+        this.corgi.targetPos.set(this.elevatorEnd.x - 0.85, this.elevatorEnd.y, this.elevatorEnd.z);
+        this.frenchie.targetPos.set(this.elevatorEnd.x + 0.85, this.elevatorEnd.y, this.elevatorEnd.z);
+      }
+    }
   }
 
   private updateFlight(dt: number) {
