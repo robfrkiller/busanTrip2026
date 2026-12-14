@@ -293,18 +293,87 @@ export class SoundEngine {
     this.tone(880.0, 0.18, 'triangle', 0.05, 0.09);
   }
 
-  /** Distinct Corgi voice: cheerful high double-yip! */
-  corgiBark() {
-    this.tone(560, 0.075, 'square', 0.035, 0, 860);
-    this.tone(860, 0.06, 'triangle', 0.04, 0.05, 620);
-    this.tone(600, 0.085, 'square', 0.035, 0.14, 980);
+  /**
+   * Formant-synthesized dog bark helper:
+   * Uses a pitch-gliding glottal source shaped by throat/snout bandpass formants
+   * plus a short breathy air puff so it sounds like a real furry dog (not a beep).
+   */
+  private barkBurst(
+    startPitch: number,
+    peakPitch: number,
+    endPitch: number,
+    formantF1: number,
+    formantF2: number,
+    duration: number,
+    delay: number,
+    volume: number,
+    breathiness = 0.06
+  ) {
+    if (!this.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterSfx) return;
+
+    const now = ctx.currentTime + delay;
+
+    // 1. Vocal cord pitch envelope (quick rise -> bark peak -> fall)
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(startPitch, now);
+    osc.frequency.exponentialRampToValueAtTime(peakPitch, now + duration * 0.22);
+    osc.frequency.exponentialRampToValueAtTime(endPitch, now + duration);
+
+    // Subtle vocal vibrato/roughness
+    const vib = ctx.createOscillator();
+    const vibGain = ctx.createGain();
+    vib.frequency.value = 38;
+    vibGain.gain.value = startPitch * 0.07;
+    vib.connect(vibGain);
+    vibGain.connect(osc.frequency);
+
+    // 2. Dual throat/snout formant filters ("WOOF" / "ARF" vowel)
+    const f1 = ctx.createBiquadFilter();
+    f1.type = 'bandpass';
+    f1.frequency.setValueAtTime(formantF1, now);
+    f1.frequency.exponentialRampToValueAtTime(formantF1 * 0.72, now + duration);
+    f1.Q.value = 2.6;
+
+    const f2 = ctx.createBiquadFilter();
+    f2.type = 'bandpass';
+    f2.frequency.setValueAtTime(formantF2, now);
+    f2.frequency.exponentialRampToValueAtTime(formantF2 * 0.65, now + duration);
+    f2.Q.value = 3.2;
+
+    const amp = ctx.createGain();
+    amp.gain.setValueAtTime(0.0001, now);
+    amp.gain.linearRampToValueAtTime(volume, now + duration * 0.14);
+    amp.gain.exponentialRampToValueAtTime(volume * 0.55, now + duration * 0.45);
+    amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(f1);
+    osc.connect(f2);
+    f1.connect(amp);
+    f2.connect(amp);
+    amp.connect(this.masterSfx);
+
+    osc.start(now);
+    vib.start(now);
+    osc.stop(now + duration + 0.03);
+    vib.stop(now + duration + 0.03);
+
+    // 3. Breathy fur/muzzle air puff layered right at the attack
+    this.noiseBurst(duration * 0.75, 'bandpass', formantF2 * 1.1, formantF1 * 0.9, breathiness, delay, 1.8);
   }
 
-  /** Distinct Frenchie voice: cute low snorty-boof! */
+  /** Distinct Corgi voice: cheerful bright "Arf! Arf!" */
+  corgiBark() {
+    this.barkBurst(340, 620, 260, 740, 1520, 0.15, 0, 0.24, 0.055);
+    this.barkBurst(380, 690, 280, 780, 1600, 0.17, 0.21, 0.26, 0.06);
+  }
+
+  /** Distinct Frenchie voice: chunky low "Woof-gruf!" with cute snort */
   frenchieBark() {
-    this.tone(240, 0.09, 'sawtooth', 0.025, 0, 320);
-    this.noiseBurst(0.08, 'bandpass', 650, 380, 0.05, 0.02, 1.5);
-    this.tone(280, 0.11, 'triangle', 0.045, 0.13, 190);
+    this.barkBurst(165, 290, 120, 460, 980, 0.19, 0, 0.3, 0.085);
+    this.barkBurst(185, 320, 125, 490, 1020, 0.21, 0.25, 0.3, 0.09);
   }
 
   dogHappy(dogId?: 'corgi' | 'frenchie') {
