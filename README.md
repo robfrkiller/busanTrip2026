@@ -1,5 +1,9 @@
 # 釜山 5 日遊 × Minecraft 3D 方塊世界
 
+[![Live Demo - GitHub Pages](https://img.shields.io/badge/Live_Demo-GitHub_Pages-43a047?style=for-the-badge&logo=githubpages&logoColor=white)](https://robfrkiller.github.io/busanTrip2026/)
+
+🔗 **線上預覽**：[https://robfrkiller.github.io/busanTrip2026/](https://robfrkiller.github.io/busanTrip2026/)
+
 以 **肥肥柯基** 與 **白法鬥** 為雙主角的互動式釜山 5 日旅遊行程網頁！依據 [busan.png](busan.png) 製作，採用 **Minecraft 像素方塊風格**，並整合 **3D 微縮釜山世界**、**俯視平面模式** 與 **OpenStreetMap 真實地圖** 三種視角。
 
 ## 功能特色
