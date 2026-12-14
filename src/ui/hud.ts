@@ -6,8 +6,10 @@ export interface HudCallbacks {
   onSelectStop: (stopIndex: number) => void;
   onToggleTour: () => void;
   onToggleSound: () => void;
+  onToggleBgm: () => void;
   onToggleTopDown: () => void;
   onToggleRealMap: () => void;
+  onCopyText: () => void;
   onPetDog: (dogId: DogId) => void;
   onFocusDogs: () => void;
 }
@@ -57,6 +59,7 @@ export class Hud {
     tourDurationMs: number;
     tourKey: number;
     soundEnabled: boolean;
+    bgmEnabled: boolean;
     topDownMode: boolean;
     realMapMode: boolean;
     followingDogs: boolean;
@@ -78,6 +81,7 @@ export class Hud {
       tourDurationMs: 4600,
       tourKey: 0,
       soundEnabled: false,
+      bgmEnabled: false,
       topDownMode: false,
       realMapMode: false,
       followingDogs: false,
@@ -243,8 +247,11 @@ export class Hud {
           <button class="mc-btn ${this.state.tourPlaying ? 'btn-active' : ''}" id="btn-tour" title="自動巡禮播放當日行程">
             ${this.state.tourPlaying ? '⏸ 暫停巡禮' : '▶ 自動巡禮'}
           </button>
-          <button class="mc-btn ${this.state.soundEnabled ? 'btn-active' : ''}" id="btn-sound" title="切換 8-bit 音效">
-            ${this.state.soundEnabled ? '🔊 音效開' : '🔇 靜音'}
+          <button class="mc-btn ${this.state.soundEnabled ? 'btn-active' : ''}" id="btn-sound" title="切換情境音效（狗叫、飛機、電梯、無人機）">
+            ${this.state.soundEnabled ? '🔊 音效' : '🔇 音效'}
+          </button>
+          <button class="mc-btn ${this.state.bgmEnabled ? 'btn-active' : ''}" id="btn-bgm" title="切換 8-bit 八音盒音樂與海浪／夜風環境音">
+            ${this.state.bgmEnabled ? '🎵 音樂開' : '🎵 音樂'}
           </button>
         </div>
       </header>
@@ -319,6 +326,7 @@ export class Hud {
     this.root.querySelector('#btn-find-dogs')?.addEventListener('click', () => this.callbacks.onFocusDogs());
     this.root.querySelector('#btn-tour')?.addEventListener('click', () => this.callbacks.onToggleTour());
     this.root.querySelector('#btn-sound')?.addEventListener('click', () => this.callbacks.onToggleSound());
+    this.root.querySelector('#btn-bgm')?.addEventListener('click', () => this.callbacks.onToggleBgm());
     this.root.querySelectorAll<HTMLButtonElement>('[data-pet]').forEach((btn) => {
       btn.addEventListener('click', () => this.callbacks.onPetDog(btn.dataset.pet as DogId));
     });
@@ -345,6 +353,7 @@ export class Hud {
     this.root.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const text = btn.dataset.copy ?? '';
+        this.callbacks.onCopyText();
         try {
           await navigator.clipboard.writeText(text);
           this.showToast(`已複製：${text}`);

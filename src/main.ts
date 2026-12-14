@@ -1,5 +1,5 @@
 import './style.css';
-import { SoundEngine } from './audio/sfx';
+import { SoundEngine, type AmbientMood } from './audio/sfx';
 import { ITINERARY } from './data/itinerary';
 import { RealMapController } from './map/realMap';
 import { Hud } from './ui/hud';
@@ -38,6 +38,35 @@ const EXTRA_FRENCHIE_PET = [
 let sceneManager: SceneManager;
 let realMap: RealMapController;
 
+const OCEAN_STOP_IDS = new Set([
+  'd2-gwangalli-walk',
+  'd2-drone',
+  'd3-capsule',
+  'd3-slamdunk',
+  'd3-xthesky',
+  'd3-oasis',
+  'd4-songdo',
+  'd4-huinnyeoul'
+]);
+
+function getAmbientMood(stopId: string, period: string): AmbientMood {
+  if (OCEAN_STOP_IDS.has(stopId)) return 'ocean';
+  if (period === 'night' || period === 'evening') return 'night';
+  return 'city';
+}
+
+function isFlightPair(idA: string, idB: string): boolean {
+  const aKhh = idA.includes('khh');
+  const aPus = idA.includes('pus');
+  const bKhh = idB.includes('khh');
+  const bPus = idB.includes('pus');
+  return (aKhh && bPus) || (aPus && bKhh);
+}
+
+function isSkyStop(id: string): boolean {
+  return id === 'd3-xthesky' || id === 'd3-starbucks';
+}
+
 const hud = new Hud(hudRoot, bubbleLayer, ITINERARY, {
   onSelectDay: (idx) => {
     if (idx === dayIndex) return;
@@ -48,6 +77,7 @@ const hud = new Hud(hudRoot, bubbleLayer, ITINERARY, {
     const stop = day.stops[0];
     activeBubbleDog = 'corgi';
     sfx.switchDay();
+    sfx.setAmbientMood(getAmbientMood(stop.id, stop.period));
     sceneManager.setDay(day, 0);
     realMap.setDay(day, 0);
     hud.updateState({
@@ -71,18 +101,25 @@ const hud = new Hud(hudRoot, bubbleLayer, ITINERARY, {
     hud.updateState({ tourPlaying, tourDurationMs: TOUR_INTERVAL_MS, tourKey });
   },
   onToggleSound: () => {
-    const enabled = sfx.toggle();
+    const enabled = sfx.toggleSfx();
     hud.updateState({ soundEnabled: enabled });
+  },
+  onToggleBgm: () => {
+    const enabled = sfx.toggleBgm();
+    hud.updateState({ bgmEnabled: enabled });
+  },
+  onCopyText: () => {
+    sfx.copyPop();
   },
   onToggleTopDown: () => {
     topDownMode = !topDownMode;
-    sfx.click();
+    sfx.mapFlip();
     sceneManager.setTopDownMode(topDownMode, ITINERARY[dayIndex], stopIndex);
     hud.updateState({ topDownMode });
   },
   onToggleRealMap: () => {
     realMapMode = !realMapMode;
-    sfx.switchDay();
+    sfx.mapFlip();
     realMap.setVisible(realMapMode);
     bubbleLayer.style.display = realMapMode ? 'none' : 'block';
     if (realMapMode) {
@@ -127,6 +164,7 @@ sceneManager = new SceneManager(container, {
 
 function selectStop(idx: number, userInitiated: boolean) {
   const day = ITINERARY[dayIndex];
+  const prevStop = day.stops[stopIndex];
   stopIndex = Math.max(0, Math.min(day.stops.length - 1, idx));
   const stop = day.stops[stopIndex];
 
@@ -138,8 +176,20 @@ function selectStop(idx: number, userInitiated: boolean) {
   realMap.focusStop(day, stopIndex);
   activeBubbleDog = stopIndex % 2 === 0 ? 'corgi' : 'frenchie';
 
-  if (stop.droneShow) {
+  // Update dynamic ocean / night / city ambient mood
+  sfx.setAmbientMood(getAmbientMood(stop.id, stop.period));
+
+  // Play rich contextual SFX for special Busan experiences!
+  if (prevStop && isFlightPair(prevStop.id, stop.id)) {
+    sfx.airplaneTakeoff();
+  } else if (stop.droneShow) {
     sfx.droneChime();
+  } else if (!topDownMode && !realMapMode && prevStop && !isSkyStop(prevStop.id) && isSkyStop(stop.id)) {
+    sfx.elevatorRide(true);
+  } else if (!topDownMode && !realMapMode && prevStop && isSkyStop(prevStop.id) && !isSkyStop(stop.id)) {
+    sfx.elevatorRide(false);
+  } else if (stop.id === 'd4-songdo') {
+    sfx.cableCar();
   } else {
     sfx.arrive();
   }
@@ -157,7 +207,7 @@ function selectStop(idx: number, userInitiated: boolean) {
 }
 
 function handleDogInteraction(dogId: DogId) {
-  sfx.dogHappy();
+  sfx.dogHappy(dogId);
   activeBubbleDog = dogId;
   if (dogId === 'corgi') {
     const line = EXTRA_CORGI_PET[Math.floor(Math.random() * EXTRA_CORGI_PET.length)];
