@@ -158,18 +158,27 @@ export class SceneManager {
     const stop = day.stops[initialStopIndex];
     this.activeStopId = stop.id;
     const worldPos = this.toWorld(stop.position);
+    let focusPos: [number, number, number] = worldPos;
     if (!this.topDownMode && stop.id === 'd3-capsule' && this.island) {
       const islandRef = this.island;
       this.dogs.startCableCarRide(worldPos, () => islandRef.getSkyCapsulePodWorldPos(), true, 'capsule');
+      const p = islandRef.getSkyCapsulePodWorldPos();
+      focusPos = [p.x, p.y, p.z];
     } else if (!this.topDownMode && stop.id === 'd3-lotte' && this.island) {
       const islandRef = this.island;
       this.dogs.startCableCarRide(worldPos, () => islandRef.getLotteFerrisPodWorldPos(), true, 'ferris');
+      const p = islandRef.getLotteFerrisPodWorldPos();
+      focusPos = [p.x, p.y, p.z];
     } else if (!this.topDownMode && stop.id === 'd3-luge' && this.island) {
       const islandRef = this.island;
       this.dogs.startCableCarRide(worldPos, () => islandRef.getLugeCartWorldPos(), true, 'luge');
+      const p = islandRef.getLugeCartWorldPos();
+      focusPos = [p.x, p.y, p.z];
     } else if (!this.topDownMode && stop.id === 'd4-songdo' && this.island) {
       const islandRef = this.island;
       this.dogs.startCableCarRide(worldPos, () => islandRef.getSongdoGondolaWorldPos(), true, 'cableCar');
+      const p = islandRef.getSongdoGondolaWorldPos();
+      focusPos = [p.x, p.y, p.z];
     } else {
       this.dogs.setTarget(worldPos, true, false);
     }
@@ -179,11 +188,11 @@ export class SceneManager {
     if (this.topDownMode) {
       this.applyTopDownCamera();
     } else {
-      this.camGoalTarget.set(worldPos[0], worldPos[1] + 3.0, worldPos[2]);
+      this.camGoalTarget.set(focusPos[0], focusPos[1] + 3.0, focusPos[2]);
       this.camGoalPos.set(
-        worldPos[0] + stop.cameraOffset[0] * 3.1,
-        worldPos[1] + stop.cameraOffset[1] * 3.1,
-        worldPos[2] + stop.cameraOffset[2] * 3.2
+        focusPos[0] + stop.cameraOffset[0] * 3.1,
+        focusPos[1] + stop.cameraOffset[1] * 3.1,
+        focusPos[2] + stop.cameraOffset[2] * 3.2
       );
       this.camTransitioning = true;
     }
