@@ -158,7 +158,21 @@ export class SceneManager {
     const stop = day.stops[initialStopIndex];
     this.activeStopId = stop.id;
     const worldPos = this.toWorld(stop.position);
-    this.dogs.setTarget(worldPos, true, false);
+    if (!this.topDownMode && stop.id === 'd3-capsule' && this.island) {
+      const islandRef = this.island;
+      this.dogs.startCableCarRide(worldPos, () => islandRef.getSkyCapsulePodWorldPos(), true, 'capsule');
+    } else if (!this.topDownMode && stop.id === 'd3-lotte' && this.island) {
+      const islandRef = this.island;
+      this.dogs.startCableCarRide(worldPos, () => islandRef.getLotteFerrisPodWorldPos(), true, 'ferris');
+    } else if (!this.topDownMode && stop.id === 'd3-luge' && this.island) {
+      const islandRef = this.island;
+      this.dogs.startCableCarRide(worldPos, () => islandRef.getLugeCartWorldPos(), true, 'luge');
+    } else if (!this.topDownMode && stop.id === 'd4-songdo' && this.island) {
+      const islandRef = this.island;
+      this.dogs.startCableCarRide(worldPos, () => islandRef.getSongdoGondolaWorldPos(), true, 'cableCar');
+    } else {
+      this.dogs.setTarget(worldPos, true, false);
+    }
     this.atmosphere.setPeriod(stop.period);
     this.atmosphere.setDroneShow(Boolean(stop.droneShow));
 
