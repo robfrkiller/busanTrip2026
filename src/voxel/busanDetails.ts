@@ -185,14 +185,70 @@ export function populateExtraBusanDetails(ctx: DetailContext): DetailResult {
     wheelPivot.rotation.z = t * 0.65;
   });
 
-  // Animated Luge carts sliding down Skyline Luge track
-  const lugeCartA = box(13.2, 0.72, -6.5, 0.38, 0.22, 0.5, getPixelMaterial('solidPixel', { color: 0xff595e }));
-  const lugeCartB = box(14.0, 0.72, -6.0, 0.38, 0.22, 0.5, getPixelMaterial('solidPixel', { color: 0xffd166 }));
+  // --- 4b. Recognizable 3D Minecraft Skyline Luge Slide (溜滑梯)! ---
+  const slideGroup = new THREE.Group();
+  const railYellow = getPixelMaterial('solidPixel', { color: 0xffd166 });
+  const chuteTeal = getPixelMaterial('solidPixel', { color: 0x2ec4b6, emissive: 0x0ea5e9, emissiveIntensity: 0.18 });
+  const railCoral = getPixelMaterial('solidPixel', { color: 0xff6b6b });
+
+  // Starting tower platform (north end)
+  box(13.6, 1.45, -7.8, 1.9, 1.9, 1.5, woodMat);
+  box(13.6, 2.45, -7.8, 2.1, 0.22, 1.7, railYellow);
+  // Ladder rungs on the back of the tower
+  for (let r = 0; r < 4; r++) {
+    box(13.6, 0.8 + r * 0.45, -8.58, 0.9, 0.1, 0.12, railCoral);
+  }
+  // Cute canopy awning over top platform
+  box(12.8, 3.05, -7.8, 0.14, 1.2, 0.14, whiteMat);
+  box(14.4, 3.05, -7.8, 0.14, 1.2, 0.14, whiteMat);
+  box(13.6, 3.65, -7.8, 2.1, 0.22, 1.6, railCoral);
+
+  // Tilted voxel slide chute + raised side rails!
+  const slideTop = new THREE.Vector3(13.6, 2.38, -7.05);
+  const slideBot = new THREE.Vector3(13.6, 0.68, -4.65);
+  const slideLen = slideTop.distanceTo(slideBot);
+  const slidePitch = Math.atan2(slideTop.y - slideBot.y, slideBot.z - slideTop.z);
+
+  const chute = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, slideLen), chuteTeal);
+  chute.position.copy(slideTop).add(slideBot).multiplyScalar(0.5);
+  chute.rotation.x = slidePitch;
+  chute.castShadow = true;
+  chute.receiveShadow = true;
+  slideGroup.add(chute);
+
+  const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, slideLen), railYellow);
+  sideL.position.set(chute.position.x - 0.72, chute.position.y + 0.22, chute.position.z);
+  sideL.rotation.x = slidePitch;
+  sideL.castShadow = true;
+  slideGroup.add(sideL);
+
+  const sideR = sideL.clone();
+  sideR.position.x = chute.position.x + 0.72;
+  slideGroup.add(sideR);
+
+  // Bottom soft landing pad
+  box(13.6, 0.56, -4.45, 2.0, 0.14, 0.9, railCoral, false, true);
+  // Slide support legs
+  box(13.0, 1.05, -6.2, 0.16, 1.15, 0.16, stoneMat);
+  box(14.2, 1.05, -6.2, 0.16, 1.15, 0.16, stoneMat);
+  group.add(slideGroup);
+
+  // Animated Luge carts sliding cleanly down the tilted 3D chute!
+  const lugeCartA = box(13.6, 2.5, -7.0, 0.42, 0.24, 0.58, getPixelMaterial('solidPixel', { color: 0xff595e }));
+  const lugeCartB = box(13.6, 2.5, -7.0, 0.42, 0.24, 0.58, getPixelMaterial('solidPixel', { color: 0xffd166 }));
   animated.push((_dt, t) => {
-    const p1 = (t * 0.55) % 1;
-    const p2 = (t * 0.55 + 0.5) % 1;
-    lugeCartA.position.set(13.0 + p1 * 0.8, 1.35 - p1 * 0.65, -7.2 + p1 * 1.4);
-    lugeCartB.position.set(13.4 + p2 * 0.8, 1.35 - p2 * 0.65, -7.2 + p2 * 1.4);
+    const p1 = (t * 0.52) % 1;
+    const p2 = (t * 0.52 + 0.5) % 1;
+    // Slight gravity acceleration curve for realistic slide rush!
+    const e1 = p1 * p1;
+    const e2 = p2 * p2;
+    lugeCartA.position.lerpVectors(slideTop, slideBot, e1);
+    lugeCartA.position.y += 0.2;
+    lugeCartA.rotation.x = slidePitch;
+
+    lugeCartB.position.lerpVectors(slideTop, slideBot, e2);
+    lugeCartB.position.y += 0.2;
+    lugeCartB.rotation.x = slidePitch;
   });
 
   // Haedong Yonggungsa seaside pagoda temple (east cliff rocks!)
