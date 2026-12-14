@@ -102,7 +102,7 @@ const hud = new Hud(hudRoot, bubbleLayer, ITINERARY, {
     }
     sfx.dogHappy();
     activeBubbleDog = 'both';
-    hud.updateState({ activeBubbleDog });
+    hud.updateState({ activeBubbleDog, followingDogs: true });
   }
 });
 
@@ -189,6 +189,9 @@ function stopTour() {
 }
 
 // Initial scene load
+sceneManager.setFollowChangeCallback((following) => {
+  hud.updateState({ followingDogs: following });
+});
 sceneManager.setDay(ITINERARY[0], 0);
 realMap.setDay(ITINERARY[0], 0);
 
@@ -207,7 +210,7 @@ window.addEventListener('keydown', (e) => {
     }
     sfx.dogHappy();
     activeBubbleDog = 'both';
-    hud.updateState({ activeBubbleDog });
+    hud.updateState({ activeBubbleDog, followingDogs: true });
     return;
   }
 

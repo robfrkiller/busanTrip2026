@@ -28,6 +28,8 @@ export class SceneManager {
   private activeStopIndex = 0;
   private activeStopId = '';
   private topDownMode = false;
+  private followDogs = false;
+  private onFollowChange?: (following: boolean) => void;
   private camGoalPos = new THREE.Vector3(18, 14, 20);
   private camGoalTarget = new THREE.Vector3(0, 1, 0);
   private camTransitioning = false;
@@ -35,6 +37,9 @@ export class SceneManager {
   private panForward = new THREE.Vector3();
   private panRight = new THREE.Vector3();
   private panMove = new THREE.Vector3();
+  private followMid = new THREE.Vector3();
+  private followOffset = new THREE.Vector3();
+  private followDelta = new THREE.Vector3();
   private elapsed = 0;
   private lastTime = performance.now();
   private rafId = 0;
@@ -71,6 +76,7 @@ export class SceneManager {
     this.controls.target.set(0, 1, 0);
     this.controls.addEventListener('start', () => {
       this.camTransitioning = false;
+      this.setFollowDogs(false);
     });
 
     this.atmosphere = new AtmosphereController(this.scene);
@@ -162,6 +168,22 @@ export class SceneManager {
     this.atmosphere.setDroneShow(Boolean(stop.droneShow));
   }
 
+  setFollowChangeCallback(cb: (following: boolean) => void) {
+    this.onFollowChange = cb;
+  }
+
+  private setFollowDogs(following: boolean) {
+    if (this.followDogs === following) return;
+    this.followDogs = following;
+    this.onFollowChange?.(following);
+  }
+
+  private getDogsMidpoint(out: THREE.Vector3) {
+    const c = this.dogs.getHeadWorldPosition('corgi');
+    const f = this.dogs.getHeadWorldPosition('frenchie');
+    out.set((c.x + f.x) / 2, (c.y + f.y) / 2 - 1.2, (c.z + f.z) / 2);
+  }
+
   setKeyState(code: string, pressed: boolean) {
     if (pressed) this.keys.add(code);
     else this.keys.delete(code);
@@ -173,6 +195,7 @@ export class SceneManager {
     if (moveX === 0 && moveZ === 0) return;
 
     this.camTransitioning = false;
+    this.setFollowDogs(false);
     this.camera.getWorldDirection(this.panForward);
     this.panForward.y = 0;
     if (this.panForward.lengthSq() < 1e-4) {
@@ -197,14 +220,13 @@ export class SceneManager {
   }
 
   focusDogs() {
-    const c = this.dogs.getHeadWorldPosition('corgi');
-    const f = this.dogs.getHeadWorldPosition('frenchie');
-    const mx = (c.x + f.x) / 2;
-    const my = Math.min(c.y, f.y) - 0.6;
-    const mz = (c.z + f.z) / 2;
-    this.camGoalTarget.set(mx, my, mz);
-    this.camGoalPos.set(mx + 6.5, my + 5.8, mz + 9.2);
-    this.camTransitioning = true;
+    this.getDogsMidpoint(this.followMid);
+    // Preserve exact current zoom distance and viewing angle!
+    this.followOffset.subVectors(this.camera.position, this.controls.target);
+    this.camGoalTarget.copy(this.followMid);
+    this.camGoalPos.copy(this.followMid).add(this.followOffset);
+    this.camTransitioning = false;
+    this.setFollowDogs(true);
     this.dogs.triggerHappy();
   }
 
@@ -277,6 +299,14 @@ export class SceneManager {
 
     this.atmosphere.update(dt);
     this.dogs.update(dt);
+    if (this.followDogs) {
+      this.getDogsMidpoint(this.followMid);
+      const k = Math.min(1, dt * 6.5);
+      // Translate both target and camera by the exact same delta to lock zoom & angle
+      this.followDelta.subVectors(this.followMid, this.controls.target).multiplyScalar(k);
+      this.controls.target.add(this.followDelta);
+      this.camera.position.add(this.followDelta);
+    }
     if (this.island) {
       this.island.update(dt, this.elapsed, this.activeStopIndex);
       this.controls.update();

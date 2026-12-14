@@ -40,6 +40,7 @@ export class RealMapController {
   private stopMarkers: L.Marker[] = [];
   private dogMarker: L.Marker | null = null;
   private activeStopId = '';
+  private followDogs = false;
   private flightRaf = 0;
   private callbacks: RealMapCallbacks;
 
@@ -60,6 +61,9 @@ export class RealMapController {
 
     L.control.zoom({ position: 'bottomright' }).addTo(this.map);
     this.routeLayer.addTo(this.map);
+    this.map.on('dragstart', () => {
+      this.followDogs = false;
+    });
   }
 
   setVisible(visible: boolean) {
@@ -168,6 +172,9 @@ export class RealMapController {
         const p = Math.min(1, (now - start) / duration);
         const idx = Math.min(arc.length - 1, Math.floor(p * (arc.length - 1)));
         this.dogMarker?.setLatLng(arc[idx]);
+        if (this.followDogs) {
+          this.map.panTo(arc[idx], { animate: false });
+        }
         if (p < 1) {
           this.flightRaf = requestAnimationFrame(step);
         } else {
@@ -179,17 +186,23 @@ export class RealMapController {
     } else {
       this.dogMarker.setIcon(this.createDogIcon(false));
       this.dogMarker.setLatLng(stop.latLng);
+      if (this.followDogs) {
+        this.map.panTo(stop.latLng, { animate: true });
+      }
     }
-    // Intentionally keep the user's current pan/zoom fixed when switching stops!
+    // Keep zoom level unchanged; only pan if user enabled dog-following mode!
   }
 
   focusDogs() {
     if (!this.dogMarker) return;
-    this.map.setView(this.dogMarker.getLatLng(), Math.max(this.map.getZoom(), 14), { animate: true });
+    this.followDogs = true;
+    // Keep the user's current zoom level unchanged!
+    this.map.panTo(this.dogMarker.getLatLng(), { animate: true });
   }
 
   panBy(dx: number, dy: number) {
     if (dx === 0 && dy === 0) return;
+    this.followDogs = false;
     this.map.panBy([dx, dy], { animate: false });
   }
 

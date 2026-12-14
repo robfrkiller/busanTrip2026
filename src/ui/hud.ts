@@ -59,6 +59,7 @@ export class Hud {
     soundEnabled: boolean;
     topDownMode: boolean;
     realMapMode: boolean;
+    followingDogs: boolean;
     bubbleTextCorgi: string;
     bubbleTextFrenchie: string;
     activeBubbleDog: DogId | 'both';
@@ -79,6 +80,7 @@ export class Hud {
       soundEnabled: false,
       topDownMode: false,
       realMapMode: false,
+      followingDogs: false,
       bubbleTextCorgi: days[0].stops[0].corgiLine,
       bubbleTextFrenchie: days[0].stops[0].frenchieLine,
       activeBubbleDog: 'corgi'
@@ -235,8 +237,8 @@ export class Hud {
                   ${this.state.topDownMode ? '🧊 3D 模式' : '🗺️ 俯視模式'}
                 </button>`
           }
-          <button class="mc-btn" id="btn-find-dogs" title="鏡頭拉近特寫肥肥柯基與白法鬥">
-            🎯 找狗狗
+          <button class="mc-btn ${this.state.followingDogs ? 'btn-active' : ''}" id="btn-find-dogs" title="鎖定跟隨肥肥柯基與白法鬥（維持原本遠近與角度）">
+            ${this.state.followingDogs ? '🎯 跟隨中' : '🎯 找狗狗'}
           </button>
           <button class="mc-btn ${this.state.tourPlaying ? 'btn-active' : ''}" id="btn-tour" title="自動巡禮播放當日行程">
             ${this.state.tourPlaying ? '⏸ 暫停巡禮' : '▶ 自動巡禮'}
