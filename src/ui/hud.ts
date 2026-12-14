@@ -254,6 +254,11 @@ export class Hud {
             ${this.state.bgmEnabled ? '🎵 音樂開' : '🎵 音樂'}
           </button>
         </div>
+        ${
+          this.state.tourPlaying
+            ? `<div class="tour-progress-track mobile-top-progress"><div class="tour-progress-fill" style="animation-duration:${this.state.tourDurationMs}ms"></div></div>`
+            : ''
+        }
       </header>
 
       <aside class="hud-timeline mc-panel ${this.mobileTimelineOpen ? 'mobile-open' : ''}">

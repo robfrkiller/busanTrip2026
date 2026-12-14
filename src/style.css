@@ -306,6 +306,10 @@ body,
   background: rgba(0, 0, 0, 0.55);
 }
 
+.tour-progress-track.mobile-top-progress {
+  display: none;
+}
+
 .tour-progress-fill {
   height: 100%;
   width: 100%;
@@ -655,6 +659,12 @@ body,
   .hud-topbar {
     gap: 6px;
     padding: 6px 8px;
+    overflow: hidden;
+  }
+
+  .tour-progress-track.mobile-top-progress {
+    display: block;
+    height: 4px;
   }
 
   .tab-route {
