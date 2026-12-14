@@ -234,6 +234,10 @@ export class DogDuo {
   private elevatorAfterTarget = new THREE.Vector3();
   private elevatorAfterHasTarget = false;
 
+  // Continuous joyful cable car riding state (Songdo Marine Cable Car)
+  private cableCarRiding = false;
+  private getCableCarPos: (() => THREE.Vector3) | null = null;
+
   constructor() {
     this.group = new THREE.Group();
     this.corgi = {
@@ -350,12 +354,30 @@ export class DogDuo {
     return plane;
   }
 
+  startCableCarRide(getPos: () => THREE.Vector3) {
+    this.flying = false;
+    this.elevatorPhase = 'none';
+    this.heroPlane.visible = false;
+    this.elevatorPlatform.visible = false;
+    this.cableCarRiding = true;
+    this.getCableCarPos = getPos;
+    this.triggerHappy();
+  }
+
+  stopCableCarRide() {
+    this.cableCarRiding = false;
+    this.getCableCarPos = null;
+    this.corgi.bodyGroup.position.y = 0;
+    this.frenchie.bodyGroup.position.y = 0;
+  }
+
   startElevatorTo(
     shaftBottom: [number, number, number],
     shaftTop: [number, number, number],
     goingUp: boolean,
     finalGroundPos?: [number, number, number]
   ) {
+    this.stopCableCarRide();
     this.flying = false;
     this.heroPlane.visible = false;
     this.elevatorPlatform.visible = false;
@@ -388,6 +410,7 @@ export class DogDuo {
   }
 
   setTarget(worldPos: [number, number, number], instant = false, viaPlane = false) {
+    this.stopCableCarRide();
     const [x, y, z] = worldPos;
     this.corgi.targetPos.set(x + this.corgi.sideOffset.x, y, z + this.corgi.sideOffset.z);
     this.frenchie.targetPos.set(x + this.frenchie.sideOffset.x, y, z + this.frenchie.sideOffset.z);
@@ -456,6 +479,10 @@ export class DogDuo {
       this.updateFlight(dt);
       return;
     }
+    if (this.cableCarRiding && this.getCableCarPos) {
+      this.updateCableCarRide();
+      return;
+    }
     if (this.elevatorPhase === 'ride') {
       this.updateElevatorRide(dt);
       return;
@@ -473,6 +500,37 @@ export class DogDuo {
         this.elevatorProgress = 0;
         this.elevatorPlatform.visible = true;
         this.elevatorPlatform.position.copy(this.elevatorStart);
+      }
+    }
+  }
+
+  private updateCableCarRide() {
+    const p = this.getCableCarPos!();
+    const happyHopA = Math.abs(Math.sin(this.elapsed * 7.5)) * 0.34;
+    const happyHopB = Math.abs(Math.sin(this.elapsed * 7.5 + 1.6)) * 0.34;
+    const wobble = Math.sin(this.elapsed * 5.2) * 0.14;
+
+    this.corgi.root.position.set(p.x - 0.62, p.y, p.z + 0.12);
+    this.frenchie.root.position.set(p.x + 0.62, p.y, p.z - 0.12);
+
+    this.corgi.bodyGroup.position.y = happyHopA;
+    this.frenchie.bodyGroup.position.y = happyHopB;
+    this.corgi.bodyGroup.rotation.z = wobble;
+    this.frenchie.bodyGroup.rotation.z = -wobble;
+    this.corgi.root.rotation.y = Math.sin(this.elapsed * 2.1) * 0.35;
+    this.frenchie.root.rotation.y = Math.cos(this.elapsed * 2.1) * 0.35;
+
+    if (this.corgi.tail) this.corgi.tail.rotation.y = Math.sin(this.elapsed * 24) * 0.6;
+    if (this.frenchie.tail) this.frenchie.tail.rotation.y = Math.sin(this.elapsed * 24) * 0.6;
+
+    for (const child of this.corgi.root.children) {
+      if (child.userData.isLocatorPin) {
+        child.position.y = (child.userData.baseY as number) + Math.sin(this.elapsed * 6) * 0.16;
+      }
+    }
+    for (const child of this.frenchie.root.children) {
+      if (child.userData.isLocatorPin) {
+        child.position.y = (child.userData.baseY as number) + Math.sin(this.elapsed * 6 + 1.2) * 0.16;
       }
     }
   }

@@ -9,6 +9,7 @@ export const MAP_SCALE = 1.55;
 export interface IslandHandle {
   group: THREE.Group;
   beaconMeshes: THREE.Mesh[];
+  getSongdoGondolaWorldPos: () => THREE.Vector3;
   setDayRoute: (day: DayItinerary, activeStopIndex: number) => void;
   setActiveStop: (stopIndex: number) => void;
   setTopDownMode: (enabled: boolean) => void;
@@ -586,11 +587,20 @@ export function buildBusanMap(): IslandHandle {
     geos.forEach((g) => g.dispose());
   };
 
+  const getSongdoGondolaWorldPos = () => {
+    const world = new THREE.Vector3();
+    gBody.getWorldPosition(world);
+    // Stand right on top of the moving gondola roof
+    world.y += 0.38 * MAP_SCALE;
+    return world;
+  };
+
   return {
     group,
     get beaconMeshes() {
       return beaconMeshes;
     },
+    getSongdoGondolaWorldPos,
     setDayRoute,
     setActiveStop,
     setTopDownMode,

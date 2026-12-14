@@ -111,11 +111,16 @@ export class SceneManager {
   setTopDownMode(enabled: boolean, day: DayItinerary, stopIndex: number) {
     this.topDownMode = enabled;
     this.island?.setTopDownMode(enabled);
+    const stop = day.stops[stopIndex];
+    const worldPos = this.toWorld(stop.position);
     if (enabled) {
+      this.dogs.setTarget(worldPos, true, false);
       this.applyTopDownCamera();
     } else {
-      const stop = day.stops[stopIndex];
-      const worldPos = this.toWorld(stop.position);
+      if (stop.id === 'd4-songdo' && this.island) {
+        const islandRef = this.island;
+        this.dogs.startCableCarRide(() => islandRef.getSongdoGondolaWorldPos());
+      }
       this.camGoalTarget.set(worldPos[0], worldPos[1] + 1.15, worldPos[2] - 0.6);
       this.camGoalPos.set(
         worldPos[0] + stop.cameraOffset[0] * 0.72,
@@ -182,7 +187,11 @@ export class SceneManager {
     const prevOnSky = this.isSkyTowerStop(prevId);
     const nextOnSky = this.isSkyTowerStop(stop.id);
 
-    if (!this.topDownMode && !prevOnSky && nextOnSky) {
+    if (!this.topDownMode && stop.id === 'd4-songdo' && this.island) {
+      // Continuously ride back and forth on the moving Songdo Marine Cable Car happily!
+      const islandRef = this.island;
+      this.dogs.startCableCarRide(() => islandRef.getSongdoGondolaWorldPos());
+    } else if (!this.topDownMode && !prevOnSky && nextOnSky) {
       const { bottom, top } = this.getSkyTowerShaft();
       this.dogs.startElevatorTo(bottom, top, true);
     } else if (!this.topDownMode && prevOnSky && !nextOnSky) {
