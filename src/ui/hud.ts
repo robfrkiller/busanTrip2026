@@ -7,6 +7,7 @@ export interface HudCallbacks {
   onToggleTour: () => void;
   onToggleSound: () => void;
   onToggleTopDown: () => void;
+  onToggleRealMap: () => void;
   onPetDog: (dogId: DogId) => void;
   onFocusDogs: () => void;
 }
@@ -55,6 +56,7 @@ export class Hud {
     tourPlaying: boolean;
     soundEnabled: boolean;
     topDownMode: boolean;
+    realMapMode: boolean;
     bubbleTextCorgi: string;
     bubbleTextFrenchie: string;
     activeBubbleDog: DogId | 'both';
@@ -72,6 +74,7 @@ export class Hud {
       tourPlaying: false,
       soundEnabled: false,
       topDownMode: false,
+      realMapMode: false,
       bubbleTextCorgi: days[0].stops[0].corgiLine,
       bubbleTextFrenchie: days[0].stops[0].frenchieLine,
       activeBubbleDog: 'corgi'
@@ -213,9 +216,16 @@ export class Hud {
         </div>
         <nav class="day-tabs" aria-label="切換每日行程">${dayTabsHtml}</nav>
         <div class="top-actions">
-          <button class="mc-btn ${this.state.topDownMode ? 'btn-active' : ''}" id="btn-topdown" title="切換俯視平面地圖模式（隱藏 3D 建築）">
-            ${this.state.topDownMode ? '🧊 3D 模式' : '🗺️ 俯視模式'}
+          <button class="mc-btn ${this.state.realMapMode ? 'btn-active' : ''}" id="btn-realmap" title="切換 OpenStreetMap 真實街道地圖與 3D 方塊世界">
+            ${this.state.realMapMode ? '🧊 3D 方塊' : '🧭 真實地圖'}
           </button>
+          ${
+            this.state.realMapMode
+              ? ''
+              : `<button class="mc-btn ${this.state.topDownMode ? 'btn-active' : ''}" id="btn-topdown" title="切換俯視平面地圖模式（隱藏 3D 建築）">
+                  ${this.state.topDownMode ? '🧊 3D 模式' : '🗺️ 俯視模式'}
+                </button>`
+          }
           <button class="mc-btn" id="btn-find-dogs" title="鏡頭拉近特寫肥肥柯基與白法鬥">
             🎯 找狗狗
           </button>
@@ -286,6 +296,7 @@ export class Hud {
         this.callbacks.onSelectStop(Number(btn.dataset.stop));
       });
     });
+    this.root.querySelector('#btn-realmap')?.addEventListener('click', () => this.callbacks.onToggleRealMap());
     this.root.querySelector('#btn-topdown')?.addEventListener('click', () => this.callbacks.onToggleTopDown());
     this.root.querySelector('#btn-find-dogs')?.addEventListener('click', () => this.callbacks.onFocusDogs());
     this.root.querySelector('#btn-tour')?.addEventListener('click', () => this.callbacks.onToggleTour());

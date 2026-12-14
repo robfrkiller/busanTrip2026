@@ -35,6 +35,78 @@ body,
   z-index: 1;
 }
 
+#real-map-container {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+  filter: saturate(1.08) contrast(1.04);
+}
+
+#real-map-container.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.osm-stop-pin {
+  width: 30px;
+  height: 30px;
+  border: 3px solid #090b10;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-family: 'Silkscreen', var(--font-pixel);
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-shadow: 1px 1px 0 #000;
+  cursor: pointer;
+}
+
+.osm-stop-pin.active {
+  transform: scale(1.22);
+  border-color: #ffd166;
+}
+
+.osm-dog-badge {
+  background: rgba(255, 252, 240, 0.96);
+  border: 3px solid #090b10;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.4);
+  padding: 2px 6px;
+  font-size: 16px;
+  text-align: center;
+  white-space: nowrap;
+  animation: osm-bob 1.4s ease-in-out infinite;
+}
+
+.osm-dog-badge.flying {
+  background: rgba(186, 230, 253, 0.98);
+  border-color: #0284c7;
+}
+
+@keyframes osm-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.osm-pixel-tooltip {
+  font-family: var(--font-pixel);
+  background: rgba(20, 24, 34, 0.94);
+  color: #fff;
+  border: 2px solid #090b10;
+  border-radius: 0;
+  font-size: 12px;
+  padding: 3px 6px;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.4);
+}
+
+.osm-pixel-tooltip::before {
+  border-top-color: #090b10;
+}
+
 #bubble-layer {
   position: fixed;
   inset: 0;

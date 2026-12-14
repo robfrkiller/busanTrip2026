@@ -1,11 +1,13 @@
 import './style.css';
 import { SoundEngine } from './audio/sfx';
 import { ITINERARY } from './data/itinerary';
+import { RealMapController } from './map/realMap';
 import { Hud } from './ui/hud';
 import type { DogId } from './voxel/dogs';
 import { SceneManager } from './voxel/sceneManager';
 
 const container = document.getElementById('canvas-container')!;
+const realMapContainer = document.getElementById('real-map-container')!;
 const bubbleLayer = document.getElementById('bubble-layer')!;
 const hudRoot = document.getElementById('hud-root')!;
 
@@ -15,6 +17,7 @@ let dayIndex = 0;
 let stopIndex = 0;
 let tourPlaying = false;
 let topDownMode = false;
+let realMapMode = false;
 let tourTimer: number | null = null;
 let activeBubbleDog: DogId | 'both' = 'corgi';
 
@@ -31,6 +34,7 @@ const EXTRA_FRENCHIE_PET = [
 ];
 
 let sceneManager: SceneManager;
+let realMap: RealMapController;
 
 const hud = new Hud(hudRoot, bubbleLayer, ITINERARY, {
   onSelectDay: (idx) => {
@@ -43,6 +47,7 @@ const hud = new Hud(hudRoot, bubbleLayer, ITINERARY, {
     activeBubbleDog = 'corgi';
     sfx.switchDay();
     sceneManager.setDay(day, 0);
+    realMap.setDay(day, 0);
     hud.updateState({
       dayIndex,
       stopIndex,
@@ -73,16 +78,34 @@ const hud = new Hud(hudRoot, bubbleLayer, ITINERARY, {
     sceneManager.setTopDownMode(topDownMode, ITINERARY[dayIndex], stopIndex);
     hud.updateState({ topDownMode });
   },
+  onToggleRealMap: () => {
+    realMapMode = !realMapMode;
+    sfx.switchDay();
+    realMap.setVisible(realMapMode);
+    bubbleLayer.style.display = realMapMode ? 'none' : 'block';
+    if (realMapMode) {
+      realMap.setDay(ITINERARY[dayIndex], stopIndex);
+    }
+    hud.updateState({ realMapMode });
+  },
   onPetDog: (dogId) => {
     sceneManager.celebrateDogs(dogId);
     handleDogInteraction(dogId);
   },
   onFocusDogs: () => {
-    sceneManager.focusDogs();
+    if (realMapMode) {
+      realMap.focusDogs();
+    } else {
+      sceneManager.focusDogs();
+    }
     sfx.dogHappy();
     activeBubbleDog = 'both';
     hud.updateState({ activeBubbleDog });
   }
+});
+
+realMap = new RealMapController(realMapContainer, {
+  onSelectStop: (idx) => selectStop(idx, true)
 });
 
 sceneManager = new SceneManager(container, {
@@ -110,6 +133,7 @@ function selectStop(idx: number, userInitiated: boolean) {
   }
 
   sceneManager.focusStop(day, stopIndex);
+  realMap.focusStop(day, stopIndex);
   activeBubbleDog = stopIndex % 2 === 0 ? 'corgi' : 'frenchie';
 
   if (stop.droneShow) {
@@ -161,3 +185,4 @@ function stopTour() {
 
 // Initial scene load
 sceneManager.setDay(ITINERARY[0], 0);
+realMap.setDay(ITINERARY[0], 0);
