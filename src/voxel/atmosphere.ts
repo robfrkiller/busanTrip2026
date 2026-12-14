@@ -16,6 +16,7 @@ interface MoodPreset {
 }
 
 const PRESETS: Record<TimePeriod, MoodPreset> = {
+  // Busan Northern Hemisphere (35°N): +X = East, -X = West, +Z = South, -Z = North
   morning: {
     bg: 0x8ad2ff,
     fog: 0x9cdbff,
@@ -24,7 +25,7 @@ const PRESETS: Record<TimePeriod, MoodPreset> = {
     hemiIntensity: 1.0,
     sunColor: 0xfff5d6,
     sunIntensity: 1.45,
-    sunPos: [-18, 22, 16],
+    sunPos: [26, 14, 4], // Sunrise in the East over Haeundae / East Sea
     starOpacity: 0,
     cloudOpacity: 0.92,
     windowGlow: 0.05
@@ -37,7 +38,7 @@ const PRESETS: Record<TimePeriod, MoodPreset> = {
     hemiIntensity: 1.05,
     sunColor: 0xffffff,
     sunIntensity: 1.6,
-    sunPos: [10, 32, 14],
+    sunPos: [0, 34, 14], // High noon due South
     starOpacity: 0,
     cloudOpacity: 0.95,
     windowGlow: 0.02
@@ -50,7 +51,7 @@ const PRESETS: Record<TimePeriod, MoodPreset> = {
     hemiIntensity: 0.95,
     sunColor: 0xffe4b5,
     sunIntensity: 1.5,
-    sunPos: [20, 22, 12],
+    sunPos: [-18, 22, 12], // Afternoon in the Southwest
     starOpacity: 0,
     cloudOpacity: 0.9,
     windowGlow: 0.12
@@ -63,7 +64,7 @@ const PRESETS: Record<TimePeriod, MoodPreset> = {
     hemiIntensity: 0.85,
     sunColor: 0xff9b54,
     sunIntensity: 1.45,
-    sunPos: [26, 9, -8],
+    sunPos: [-28, 9, 4], // Sunset in the West behind Gimhae / Nakdong River
     starOpacity: 0.35,
     cloudOpacity: 0.72,
     windowGlow: 0.55
@@ -76,7 +77,7 @@ const PRESETS: Record<TimePeriod, MoodPreset> = {
     hemiIntensity: 0.72,
     sunColor: 0xffb599,
     sunIntensity: 0.7,
-    sunPos: [-16, 12, -16],
+    sunPos: [24, 14, 6], // Moonrise in the East
     starOpacity: 0.78,
     cloudOpacity: 0.35,
     windowGlow: 0.85
@@ -89,7 +90,7 @@ const PRESETS: Record<TimePeriod, MoodPreset> = {
     hemiIntensity: 0.62,
     sunColor: 0xaad4ff,
     sunIntensity: 0.72,
-    sunPos: [-18, 22, -12],
+    sunPos: [8, 26, 12], // Night moon arcing across South-Southeast sky
     starOpacity: 1,
     cloudOpacity: 0.22,
     windowGlow: 1.0
@@ -324,6 +325,7 @@ export class AtmosphereController {
     this.sunMesh.lookAt(0, 0, 0);
     this.sunMesh.visible = this.starMat.opacity < 0.72;
 
+    this.moonMesh.position.copy(this.currentSunPos).normalize().multiplyScalar(200);
     this.moonMesh.lookAt(0, 0, 0);
     this.moonMesh.visible = this.starMat.opacity > 0.28;
 
