@@ -190,9 +190,9 @@ export class SceneManager {
     } else {
       this.camGoalTarget.set(focusPos[0], focusPos[1] + 3.0, focusPos[2]);
       this.camGoalPos.set(
-        focusPos[0] + stop.cameraOffset[0] * 3.1,
-        focusPos[1] + stop.cameraOffset[1] * 3.1,
-        focusPos[2] + stop.cameraOffset[2] * 3.2
+        focusPos[0] + stop.cameraOffset[0] * 4.6,
+        focusPos[1] + stop.cameraOffset[1] * 4.4,
+        focusPos[2] + stop.cameraOffset[2] * 4.8
       );
       this.camTransitioning = true;
     }
