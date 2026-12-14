@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { DayItinerary } from '../data/itinerary';
+import { populateExtraBusanDetails } from './busanDetails';
 import { getGrassBlockMaterials, getPixelMaterial } from './textures';
 
 export interface IslandHandle {
@@ -423,6 +424,16 @@ export function buildBusanMap(): IslandHandle {
   v.lamp(6.4, 0.5, -0.1);
   v.lamp(8.4, 0.5, -0.2);
   v.lamp(-2.2, 0.5, 5.0);
+
+  // --- 4b. 200% extra handcrafted Busan voxel details ---
+  populateExtraBusanDetails({
+    group,
+    animated: animatedObjects,
+    box: (x, y, z, w, h, d, mat, castShadow, receiveShadow) =>
+      v.box(x, y, z, w, h, d, mat, castShadow, receiveShadow),
+    building: (x, z, w, h, d, wallColor, roofColor, baseY, withWindows) =>
+      v.building(x, z, w, h, d, wallColor, roofColor, baseY, withWindows)
+  });
 
   // --- 5. Dynamic per-day route group (path stones + beacons + beam) ---
   const routeGroup = new THREE.Group();
