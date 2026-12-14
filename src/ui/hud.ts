@@ -281,7 +281,7 @@ export class Hud {
         <span class="metro-dot" style="background:#00a86b"></span>2號線
         <span class="metro-dot" style="background:#8338ec"></span>輕軌
         <span class="hint-sep">|</span>
-        <span>拖曳旋轉 · 滾輪縮放 · 點擊狗狗互動</span>
+        <span>WASD 移動 · Space 找狗狗 · 拖曳旋轉 · 滾輪縮放</span>
       </div>
     `;
 

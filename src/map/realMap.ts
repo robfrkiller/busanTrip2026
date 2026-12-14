@@ -188,6 +188,11 @@ export class RealMapController {
     this.map.setView(this.dogMarker.getLatLng(), Math.max(this.map.getZoom(), 14), { animate: true });
   }
 
+  panBy(dx: number, dy: number) {
+    if (dx === 0 && dy === 0) return;
+    this.map.panBy([dx, dy], { animate: false });
+  }
+
   private createDogIcon(flying: boolean) {
     const html = flying
       ? `<div class="osm-dog-badge flying">✈️ 🐕🐶</div>`

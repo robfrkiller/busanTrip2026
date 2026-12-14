@@ -31,6 +31,10 @@ export class SceneManager {
   private camGoalPos = new THREE.Vector3(18, 14, 20);
   private camGoalTarget = new THREE.Vector3(0, 1, 0);
   private camTransitioning = false;
+  private keys = new Set<string>();
+  private panForward = new THREE.Vector3();
+  private panRight = new THREE.Vector3();
+  private panMove = new THREE.Vector3();
   private elapsed = 0;
   private lastTime = performance.now();
   private rafId = 0;
@@ -158,6 +162,40 @@ export class SceneManager {
     this.atmosphere.setDroneShow(Boolean(stop.droneShow));
   }
 
+  setKeyState(code: string, pressed: boolean) {
+    if (pressed) this.keys.add(code);
+    else this.keys.delete(code);
+  }
+
+  private applyKeyboardPan(dt: number) {
+    const moveZ = (this.keys.has('KeyW') ? 1 : 0) - (this.keys.has('KeyS') ? 1 : 0);
+    const moveX = (this.keys.has('KeyD') ? 1 : 0) - (this.keys.has('KeyA') ? 1 : 0);
+    if (moveX === 0 && moveZ === 0) return;
+
+    this.camTransitioning = false;
+    this.camera.getWorldDirection(this.panForward);
+    this.panForward.y = 0;
+    if (this.panForward.lengthSq() < 1e-4) {
+      this.panForward.set(0, 0, -1);
+    } else {
+      this.panForward.normalize();
+    }
+    this.panRight.crossVectors(this.panForward, THREE.Object3D.DEFAULT_UP).normalize();
+
+    const dist = this.camera.position.distanceTo(this.controls.target);
+    const speed = Math.max(12, Math.min(38, dist * 0.95));
+
+    this.panMove
+      .set(0, 0, 0)
+      .addScaledVector(this.panForward, moveZ)
+      .addScaledVector(this.panRight, moveX);
+    if (this.panMove.lengthSq() > 1) this.panMove.normalize();
+    this.panMove.multiplyScalar(speed * dt);
+
+    this.camera.position.add(this.panMove);
+    this.controls.target.add(this.panMove);
+  }
+
   focusDogs() {
     const c = this.dogs.getHeadWorldPosition('corgi');
     const f = this.dogs.getHeadWorldPosition('frenchie');
@@ -225,6 +263,8 @@ export class SceneManager {
     const dt = Math.min(0.05, (now - this.lastTime) / 1000);
     this.lastTime = now;
     this.elapsed += dt;
+
+    this.applyKeyboardPan(dt);
 
     if (this.camTransitioning) {
       const k = Math.min(1, dt * 4.2);

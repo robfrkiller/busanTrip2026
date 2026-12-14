@@ -186,3 +186,52 @@ function stopTour() {
 // Initial scene load
 sceneManager.setDay(ITINERARY[0], 0);
 realMap.setDay(ITINERARY[0], 0);
+
+// Keyboard controls: WASD to pan camera, Space to focus dogs
+const activeKeys = new Set<string>();
+window.addEventListener('keydown', (e) => {
+  const tag = (e.target as HTMLElement | null)?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (realMapMode) {
+      realMap.focusDogs();
+    } else {
+      sceneManager.focusDogs();
+    }
+    sfx.dogHappy();
+    activeBubbleDog = 'both';
+    hud.updateState({ activeBubbleDog });
+    return;
+  }
+
+  if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) {
+    e.preventDefault();
+    activeKeys.add(e.code);
+    sceneManager.setKeyState(e.code, true);
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  activeKeys.delete(e.code);
+  sceneManager.setKeyState(e.code, false);
+});
+
+window.addEventListener('blur', () => {
+  for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) {
+    activeKeys.delete(code);
+    sceneManager.setKeyState(code, false);
+  }
+});
+
+// Smooth WASD pan for OpenStreetMap mode
+const panLoop = () => {
+  if (realMapMode && activeKeys.size > 0) {
+    const dx = (activeKeys.has('KeyD') ? 1 : 0) - (activeKeys.has('KeyA') ? 1 : 0);
+    const dy = (activeKeys.has('KeyS') ? 1 : 0) - (activeKeys.has('KeyW') ? 1 : 0);
+    realMap.panBy(dx * 10, dy * 10);
+  }
+  requestAnimationFrame(panLoop);
+};
+panLoop();
