@@ -213,7 +213,16 @@ export class DogDuo {
   public group: THREE.Group;
   private corgi: DogRig;
   private frenchie: DogRig;
+  private heroPlane: THREE.Group;
   private elapsed = 0;
+
+  // Flight state for KHH <-> PUS trips
+  private flying = false;
+  private flightProgress = 0;
+  private flightDuration = 2.6;
+  private flightStart = new THREE.Vector3();
+  private flightEnd = new THREE.Vector3();
+  private flightDir = new THREE.Vector3();
 
   constructor() {
     this.group = new THREE.Group();
@@ -258,9 +267,33 @@ export class DogDuo {
     this.frenchie.root.add(frenchieHalo);
 
     this.group.add(this.corgi.root, this.frenchie.root);
+
+    // Rideable hero voxel airplane for airport-to-airport flights (KHH <-> PUS)
+    this.heroPlane = this.buildHeroPlane();
+    this.heroPlane.visible = false;
+    this.group.add(this.heroPlane);
   }
 
-  setTarget(worldPos: [number, number, number], instant = false) {
+  private buildHeroPlane(): THREE.Group {
+    const plane = new THREE.Group();
+    const fuselage = voxel(1.65, 1.05, 5.2, 0xffffff);
+    const stripe = voxel(1.7, 0.24, 4.9, 0x3f88c5);
+    stripe.position.y = -0.1;
+    const nose = voxel(1.25, 0.72, 0.8, 0x4cc9f0);
+    nose.position.set(0, -0.05, 2.85);
+    const wing = voxel(6.6, 0.22, 1.6, 0xffd166);
+    wing.position.set(0, -0.12, 0.2);
+    const tailH = voxel(2.8, 0.16, 0.85, 0x3f88c5);
+    tailH.position.set(0, 0.15, -2.35);
+    const tailV = voxel(0.22, 1.55, 0.95, 0xef476f);
+    tailV.position.set(0, 0.85, -2.2);
+    const windowStrip = voxel(1.72, 0.26, 2.8, 0x264653);
+    windowStrip.position.set(0, 0.22, 0.5);
+    plane.add(fuselage, stripe, nose, wing, tailH, tailV, windowStrip);
+    return plane;
+  }
+
+  setTarget(worldPos: [number, number, number], instant = false, viaPlane = false) {
     const [x, y, z] = worldPos;
     this.corgi.targetPos.set(x + this.corgi.sideOffset.x, y, z + this.corgi.sideOffset.z);
     this.frenchie.targetPos.set(x + this.frenchie.sideOffset.x, y, z + this.frenchie.sideOffset.z);
@@ -268,9 +301,33 @@ export class DogDuo {
     this.frenchie.baseY = y;
 
     if (instant) {
+      this.flying = false;
+      this.heroPlane.visible = false;
       this.corgi.root.position.copy(this.corgi.targetPos);
       this.frenchie.root.position.copy(this.frenchie.targetPos);
+      this.corgi.root.rotation.z = 0;
+      this.frenchie.root.rotation.z = 0;
+      return;
     }
+
+    if (viaPlane) {
+      const startMid = this.corgi.root.position.clone().add(this.frenchie.root.position).multiplyScalar(0.5);
+      this.flightStart.copy(startMid);
+      this.flightEnd.set(x, y, z);
+      this.flightProgress = 0;
+      this.flying = true;
+      this.heroPlane.visible = true;
+      this.triggerHappy();
+    } else {
+      this.flying = false;
+      this.heroPlane.visible = false;
+      this.corgi.root.rotation.z = 0;
+      this.frenchie.root.rotation.z = 0;
+    }
+  }
+
+  isFlying(): boolean {
+    return this.flying;
   }
 
   triggerHappy(id?: DogId) {
@@ -295,8 +352,54 @@ export class DogDuo {
 
   update(dt: number) {
     this.elapsed += dt;
-    this.updateDog(this.corgi, dt, 4.4);
-    this.updateDog(this.frenchie, dt, 4.1);
+    if (this.flying) {
+      this.updateFlight(dt);
+      return;
+    }
+    this.updateDog(this.corgi, dt, 5.2);
+    this.updateDog(this.frenchie, dt, 4.9);
+  }
+
+  private updateFlight(dt: number) {
+    this.flightProgress = Math.min(1, this.flightProgress + dt / this.flightDuration);
+    // Smooth ease-in-out
+    const t = this.flightProgress;
+    const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+    const px = THREE.MathUtils.lerp(this.flightStart.x, this.flightEnd.x, ease);
+    const pz = THREE.MathUtils.lerp(this.flightStart.z, this.flightEnd.z, ease);
+    const arcHeight = Math.sin(ease * Math.PI) * 9.5;
+    const py = THREE.MathUtils.lerp(this.flightStart.y, this.flightEnd.y, ease) + arcHeight + 0.6;
+
+    this.flightDir.subVectors(this.flightEnd, this.flightStart);
+    const yaw = Math.atan2(this.flightDir.x, this.flightDir.z);
+    const pitch = Math.cos(ease * Math.PI) * 0.28;
+
+    this.heroPlane.position.set(px, py, pz);
+    this.heroPlane.rotation.set(-pitch, yaw, 0);
+
+    // Seat both dogs proudly on the wings/fuselage roof riding the plane!
+    const forward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+
+    this.corgi.root.position.copy(this.heroPlane.position).addScaledVector(right, -0.78).addScaledVector(forward, 0.35);
+    this.corgi.root.position.y += 0.52;
+    this.corgi.root.rotation.set(0, yaw, 0);
+
+    this.frenchie.root.position.copy(this.heroPlane.position).addScaledVector(right, 0.78).addScaledVector(forward, -0.35);
+    this.frenchie.root.position.y += 0.52;
+    this.frenchie.root.rotation.set(0, yaw, 0);
+
+    if (this.corgi.tail) this.corgi.tail.rotation.y = Math.sin(this.elapsed * 20) * 0.5;
+    if (this.frenchie.tail) this.frenchie.tail.rotation.y = Math.sin(this.elapsed * 20) * 0.5;
+
+    if (this.flightProgress >= 1) {
+      this.flying = false;
+      this.heroPlane.visible = false;
+      this.corgi.root.position.copy(this.corgi.targetPos);
+      this.frenchie.root.position.copy(this.frenchie.targetPos);
+      this.triggerHappy();
+    }
   }
 
   private updateDog(dog: DogRig, dt: number, speed: number) {

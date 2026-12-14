@@ -14,6 +14,7 @@ const sfx = new SoundEngine();
 let dayIndex = 0;
 let stopIndex = 0;
 let tourPlaying = false;
+let topDownMode = false;
 let tourTimer: number | null = null;
 let activeBubbleDog: DogId | 'both' = 'corgi';
 
@@ -65,6 +66,12 @@ const hud = new Hud(hudRoot, bubbleLayer, ITINERARY, {
   onToggleSound: () => {
     const enabled = sfx.toggle();
     hud.updateState({ soundEnabled: enabled });
+  },
+  onToggleTopDown: () => {
+    topDownMode = !topDownMode;
+    sfx.click();
+    sceneManager.setTopDownMode(topDownMode, ITINERARY[dayIndex], stopIndex);
+    hud.updateState({ topDownMode });
   },
   onPetDog: (dogId) => {
     sceneManager.celebrateDogs(dogId);

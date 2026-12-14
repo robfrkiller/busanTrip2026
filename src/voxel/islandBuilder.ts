@@ -10,6 +10,7 @@ export interface IslandHandle {
   beaconMeshes: THREE.Mesh[];
   setDayRoute: (day: DayItinerary, activeStopIndex: number) => void;
   setActiveStop: (stopIndex: number) => void;
+  setTopDownMode: (enabled: boolean) => void;
   update: (dt: number, elapsed: number, activeStopIndex: number) => void;
   dispose: () => void;
 }
@@ -440,6 +441,28 @@ export function buildBusanMap(): IslandHandle {
       v.building(x, z, w, h, d, wallColor, roofColor, baseY, withWindows)
   });
 
+  // --- 4c. Separate protruding 3D landmarks into a toggleable group for Top-Down mode ---
+  const landmarks3DGroup = new THREE.Group();
+  const toMove: THREE.Object3D[] = [];
+  group.updateMatrixWorld(true);
+  const thresholdY = 0.72 * MAP_SCALE;
+  for (const child of group.children) {
+    if (child instanceof THREE.Sprite) continue; // Keep floating district labels visible
+    const bbox = new THREE.Box3().setFromObject(child);
+    // Flat terrain, sea, sand, roads, runways, metro lines all sit below thresholdY
+    if (bbox.max.y > thresholdY) {
+      toMove.push(child);
+    }
+  }
+  for (const obj of toMove) {
+    landmarks3DGroup.add(obj);
+  }
+  group.add(landmarks3DGroup);
+
+  const setTopDownMode = (enabled: boolean) => {
+    landmarks3DGroup.visible = !enabled;
+  };
+
   // --- 5. Dynamic per-day route group (path stones + beacons + beam) ---
   const routeGroup = new THREE.Group();
   group.add(routeGroup);
@@ -555,6 +578,7 @@ export function buildBusanMap(): IslandHandle {
     },
     setDayRoute,
     setActiveStop,
+    setTopDownMode,
     dispose,
     update: (dt: number, elapsed: number, activeStopIndex: number) => {
       for (const fn of animatedObjects) fn(dt, elapsed);

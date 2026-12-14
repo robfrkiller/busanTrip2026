@@ -26,6 +26,8 @@ export class SceneManager {
   private callbacks: SceneCallbacks;
 
   private activeStopIndex = 0;
+  private activeStopId = '';
+  private topDownMode = false;
   private camGoalPos = new THREE.Vector3(18, 14, 20);
   private camGoalTarget = new THREE.Vector3(0, 1, 0);
   private camTransitioning = false;
@@ -82,45 +84,82 @@ export class SceneManager {
     return [pos[0] * MAP_SCALE, (pos[1] - 0.5) * MAP_SCALE, pos[2] * MAP_SCALE];
   }
 
+  private isAirportFlight(fromId: string, toId: string): boolean {
+    const aKhh = fromId.includes('khh');
+    const aPus = fromId.includes('pus');
+    const bKhh = toId.includes('khh');
+    const bPus = toId.includes('pus');
+    return (aKhh && bPus) || (aPus && bKhh);
+  }
+
+  private applyTopDownCamera() {
+    this.camGoalTarget.set(1.5 * MAP_SCALE, 0.75, 0.8 * MAP_SCALE);
+    this.camGoalPos.set(1.5 * MAP_SCALE, 62, 0.8 * MAP_SCALE + 2.2);
+    this.camTransitioning = true;
+  }
+
+  setTopDownMode(enabled: boolean, day: DayItinerary, stopIndex: number) {
+    this.topDownMode = enabled;
+    this.island?.setTopDownMode(enabled);
+    if (enabled) {
+      this.applyTopDownCamera();
+    } else {
+      this.focusStop(day, stopIndex);
+    }
+  }
+
   setDay(day: DayItinerary, initialStopIndex = 0) {
     if (!this.island) {
       this.island = buildBusanMap();
       this.scene.add(this.island.group);
     }
+    this.island.setTopDownMode(this.topDownMode);
     this.activeStopIndex = initialStopIndex;
     this.island.setDayRoute(day, initialStopIndex);
 
     const stop = day.stops[initialStopIndex];
+    this.activeStopId = stop.id;
     const worldPos = this.toWorld(stop.position);
-    this.dogs.setTarget(worldPos, true);
+    this.dogs.setTarget(worldPos, true, false);
     this.atmosphere.setPeriod(stop.period);
     this.atmosphere.setDroneShow(Boolean(stop.droneShow));
 
-    this.camGoalTarget.set(worldPos[0], worldPos[1] + 1.0, worldPos[2]);
-    this.camGoalPos.set(
-      worldPos[0] + stop.cameraOffset[0] * 1.15,
-      worldPos[1] + stop.cameraOffset[1] * 1.15,
-      worldPos[2] + stop.cameraOffset[2] * 1.15
-    );
-    this.camTransitioning = true;
+    if (this.topDownMode) {
+      this.applyTopDownCamera();
+    } else {
+      this.camGoalTarget.set(worldPos[0], worldPos[1] + 1.0, worldPos[2]);
+      this.camGoalPos.set(
+        worldPos[0] + stop.cameraOffset[0] * 1.15,
+        worldPos[1] + stop.cameraOffset[1] * 1.15,
+        worldPos[2] + stop.cameraOffset[2] * 1.15
+      );
+      this.camTransitioning = true;
+    }
   }
 
   focusStop(day: DayItinerary, stopIndex: number) {
+    const prevId = this.activeStopId;
     this.activeStopIndex = stopIndex;
     this.island?.setActiveStop(stopIndex);
     const stop = day.stops[stopIndex];
+    this.activeStopId = stop.id;
     const worldPos = this.toWorld(stop.position);
-    this.dogs.setTarget(worldPos, false);
+    const viaPlane = this.isAirportFlight(prevId, stop.id);
+    this.dogs.setTarget(worldPos, false, viaPlane);
     this.atmosphere.setPeriod(stop.period);
     this.atmosphere.setDroneShow(Boolean(stop.droneShow));
 
-    this.camGoalTarget.set(worldPos[0], worldPos[1] + 1.0, worldPos[2]);
-    this.camGoalPos.set(
-      worldPos[0] + stop.cameraOffset[0] * 1.05,
-      worldPos[1] + stop.cameraOffset[1] * 0.98,
-      worldPos[2] + stop.cameraOffset[2] * 1.08
-    );
-    this.camTransitioning = true;
+    if (this.topDownMode) {
+      this.applyTopDownCamera();
+    } else {
+      this.camGoalTarget.set(worldPos[0], worldPos[1] + 1.0, worldPos[2]);
+      this.camGoalPos.set(
+        worldPos[0] + stop.cameraOffset[0] * 1.05,
+        worldPos[1] + stop.cameraOffset[1] * 0.98,
+        worldPos[2] + stop.cameraOffset[2] * 1.08
+      );
+      this.camTransitioning = true;
+    }
   }
 
   focusDogs() {
