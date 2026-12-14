@@ -10,6 +10,7 @@ export interface SceneCallbacks {
   onStopBeaconClick: (stopIndex: number) => void;
   onElevatorStart?: (goingUp: boolean) => void;
   onElevatorArrive?: () => void;
+  onRideBoard?: (ride: 'cableCar' | 'ferris') => void;
   onFrame: () => void;
 }
 
@@ -85,6 +86,7 @@ export class SceneManager {
     this.dogs = new DogDuo();
     this.dogs.onElevatorStart = (goingUp) => this.callbacks.onElevatorStart?.(goingUp);
     this.dogs.onElevatorArrive = () => this.callbacks.onElevatorArrive?.();
+    this.dogs.onRideBoard = (ride) => this.callbacks.onRideBoard?.(ride);
     this.scene.add(this.dogs.group);
 
     this.renderer.domElement.addEventListener('pointerdown', this.handlePointerDown);
@@ -123,7 +125,10 @@ export class SceneManager {
     } else {
       if (stop.id === 'd4-songdo' && this.island) {
         const islandRef = this.island;
-        this.dogs.startCableCarRide(worldPos, () => islandRef.getSongdoGondolaWorldPos(), true);
+        this.dogs.startCableCarRide(worldPos, () => islandRef.getSongdoGondolaWorldPos(), true, 'cableCar');
+      } else if (stop.id === 'd3-lotte' && this.island) {
+        const islandRef = this.island;
+        this.dogs.startCableCarRide(worldPos, () => islandRef.getLotteFerrisPodWorldPos(), true, 'ferris');
       }
       this.camGoalTarget.set(worldPos[0], worldPos[1] + 3.2, worldPos[2] - 2.0);
       this.camGoalPos.set(
@@ -194,7 +199,11 @@ export class SceneManager {
     if (!this.topDownMode && stop.id === 'd4-songdo' && this.island) {
       // Walk to the Songdo boarding pier first, then hop on the moving cable car happily!
       const islandRef = this.island;
-      this.dogs.startCableCarRide(worldPos, () => islandRef.getSongdoGondolaWorldPos(), false);
+      this.dogs.startCableCarRide(worldPos, () => islandRef.getSongdoGondolaWorldPos(), false, 'cableCar');
+    } else if (!this.topDownMode && stop.id === 'd3-lotte' && this.island) {
+      // Walk to the Lotte World plaza first, then hop on the rotating Ferris wheel!
+      const islandRef = this.island;
+      this.dogs.startCableCarRide(worldPos, () => islandRef.getLotteFerrisPodWorldPos(), false, 'ferris');
     } else if (!this.topDownMode && !prevOnSky && nextOnSky) {
       const { bottom, top } = this.getSkyTowerShaft();
       this.dogs.startElevatorTo(bottom, top, true);

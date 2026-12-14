@@ -28,6 +28,10 @@ export interface DetailContext {
   ) => void;
 }
 
+export interface DetailResult {
+  ferrisPod: THREE.Object3D;
+}
+
 /**
  * Adds 200% extra handcrafted Busan voxel diorama details:
  * - Animated moving cars, buses, yachts, seagulls, Ferris wheel & Luge carts
@@ -35,7 +39,7 @@ export interface DetailContext {
  * - Haedong Yonggungsa cliff temple, Songdo Skywalk, BIFF/Kkangtong night market
  * - Airport jetbridge, blinking control tower, beach surfboards, flower meadows
  */
-export function populateExtraBusanDetails(ctx: DetailContext) {
+export function populateExtraBusanDetails(ctx: DetailContext): DetailResult {
   const { group, animated, box, building } = ctx;
   const stoneMat = getPixelMaterial('stone');
   const woodMat = getPixelMaterial('wood');
@@ -155,6 +159,7 @@ export function populateExtraBusanDetails(ctx: DetailContext) {
   wheelPivot.position.set(16.6, 3.0, -4.4);
   const rimMat = getPixelMaterial('solidPixel', { color: 0xf8f9fa });
   const podColors = [0xff595e, 0xffca3a, 0x8ac926, 0x1982c4, 0x9b72cf, 0xff70a6, 0x4cc9f0, 0xf77f00];
+  let firstFerrisPod!: THREE.Object3D;
   for (let i = 0; i < 8; i++) {
     const angle = (i / 8) * Math.PI * 2;
     const gx = Math.cos(angle) * 1.45;
@@ -169,6 +174,7 @@ export function populateExtraBusanDetails(ctx: DetailContext) {
     );
     pod.position.set(gx, gy, 0);
     wheelPivot.add(pod);
+    if (i === 0) firstFerrisPod = pod;
   }
   group.add(wheelPivot);
   // Wheel support legs
@@ -291,4 +297,6 @@ export function populateExtraBusanDetails(ctx: DetailContext) {
     box(fx, 0.59, fz, 0.16, 0.18, 0.16, fMat, false, false);
     box(fx + 0.24, 0.59, fz + 0.18, 0.14, 0.16, 0.14, getPixelMaterial('solidPixel', { color: 0x52b788 }), false, false);
   });
+
+  return { ferrisPod: firstFerrisPod };
 }

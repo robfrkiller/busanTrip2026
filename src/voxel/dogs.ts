@@ -236,9 +236,11 @@ export class DogDuo {
   private elevatorAfterHasTarget = false;
   public onElevatorStart?: (goingUp: boolean) => void;
   public onElevatorArrive?: () => void;
+  public onRideBoard?: (ride: 'cableCar' | 'ferris') => void;
 
-  // Continuous joyful cable car riding state (Songdo Marine Cable Car)
+  // Continuous joyful ride state (Songdo Marine Cable Car & Lotte World Ferris Wheel)
   private cableCarPhase: 'none' | 'approach' | 'ride' = 'none';
+  private activeRideKind: 'cableCar' | 'ferris' = 'cableCar';
   private getCableCarPos: (() => THREE.Vector3) | null = null;
 
   constructor() {
@@ -359,23 +361,29 @@ export class DogDuo {
     return plane;
   }
 
-  startCableCarRide(stationWorldPos: [number, number, number], getPos: () => THREE.Vector3, instant = false) {
+  startCableCarRide(
+    stationWorldPos: [number, number, number],
+    getPos: () => THREE.Vector3,
+    instant = false,
+    rideKind: 'cableCar' | 'ferris' = 'cableCar'
+  ) {
     this.flying = false;
     this.elevatorPhase = 'none';
     this.heroPlane.visible = false;
     this.elevatorPlatform.visible = false;
+    this.activeRideKind = rideKind;
     this.getCableCarPos = getPos;
 
     if (instant) {
       this.cableCarPhase = 'ride';
       const p = getPos();
-      this.corgi.root.position.set(p.x - 0.62, p.y, p.z + 0.12);
-      this.frenchie.root.position.set(p.x + 0.62, p.y, p.z - 0.12);
+      this.corgi.root.position.set(p.x - 1.85, p.y, p.z + 0.35);
+      this.frenchie.root.position.set(p.x + 1.85, p.y, p.z - 0.35);
       this.triggerHappy();
       return;
     }
 
-    // Walk to the Songdo boarding station first; board once arrived!
+    // Walk to the boarding station first; hop aboard once arrived!
     const [sx, sy, sz] = stationWorldPos;
     this.cableCarPhase = 'approach';
     this.corgi.targetPos.set(sx + this.corgi.sideOffset.x, sy, sz + this.corgi.sideOffset.z);
@@ -521,6 +529,7 @@ export class DogDuo {
       if (dc < 1.1) {
         this.cableCarPhase = 'ride';
         this.triggerHappy();
+        this.onRideBoard?.(this.activeRideKind);
       }
     }
 

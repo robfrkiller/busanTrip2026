@@ -160,6 +160,13 @@ sceneManager = new SceneManager(container, {
   onElevatorArrive: () => {
     sfx.elevatorArrive();
   },
+  onRideBoard: (ride) => {
+    if (ride === 'cableCar') {
+      sfx.cableCar();
+    } else {
+      sfx.droneChime();
+    }
+  },
   onFrame: () => {
     hud.updateBubbles(
       sceneManager.getDogScreenPosition('corgi'),
@@ -192,6 +199,8 @@ function selectStop(idx: number, userInitiated: boolean) {
   } else if (stop.droneShow) {
     sfx.droneChime();
   } else if (!topDownMode && !realMapMode && prevStop && isSkyStop(prevStop.id) !== isSkyStop(stop.id)) {
+    sfx.click();
+  } else if (!topDownMode && !realMapMode && (stop.id === 'd4-songdo' || stop.id === 'd3-lotte')) {
     sfx.click();
   } else if (stop.id === 'd4-songdo') {
     sfx.cableCar();

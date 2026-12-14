@@ -10,6 +10,7 @@ export interface IslandHandle {
   group: THREE.Group;
   beaconMeshes: THREE.Mesh[];
   getSongdoGondolaWorldPos: () => THREE.Vector3;
+  getLotteFerrisPodWorldPos: () => THREE.Vector3;
   setDayRoute: (day: DayItinerary, activeStopIndex: number) => void;
   setActiveStop: (stopIndex: number) => void;
   setTopDownMode: (enabled: boolean) => void;
@@ -434,7 +435,7 @@ export function buildBusanMap(): IslandHandle {
   v.lamp(-2.2, 0.5, 5.0);
 
   // --- 4b. 200% extra handcrafted Busan voxel details ---
-  populateExtraBusanDetails({
+  const extraDetails = populateExtraBusanDetails({
     group,
     animated: animatedObjects,
     box: (x, y, z, w, h, d, mat, castShadow, receiveShadow) =>
@@ -595,12 +596,21 @@ export function buildBusanMap(): IslandHandle {
     return world;
   };
 
+  const getLotteFerrisPodWorldPos = () => {
+    const world = new THREE.Vector3();
+    extraDetails.ferrisPod.getWorldPosition(world);
+    // Stand right on top of the revolving Ferris wheel pod
+    world.y += 0.24 * MAP_SCALE;
+    return world;
+  };
+
   return {
     group,
     get beaconMeshes() {
       return beaconMeshes;
     },
     getSongdoGondolaWorldPos,
+    getLotteFerrisPodWorldPos,
     setDayRoute,
     setActiveStop,
     setTopDownMode,
