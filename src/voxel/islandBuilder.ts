@@ -3,6 +3,8 @@ import type { DayItinerary } from '../data/itinerary';
 import { populateExtraBusanDetails } from './busanDetails';
 import { getGrassBlockMaterials, getPixelMaterial } from './textures';
 
+export const MAP_SCALE = 1.55;
+
 export interface IslandHandle {
   group: THREE.Group;
   beaconMeshes: THREE.Mesh[];
@@ -126,6 +128,7 @@ class VoxelHelper {
 
 export function buildBusanMap(): IslandHandle {
   const group = new THREE.Group();
+  group.scale.setScalar(MAP_SCALE);
   const v = new VoxelHelper(group);
   const animatedObjects: ((dt: number, elapsed: number) => void)[] = [];
 
@@ -231,19 +234,21 @@ export function buildBusanMap(): IslandHandle {
     plane.position.x = -14.2 + p * 0.8;
   });
 
-  // [CENTER] Seomyeon hub (Hotel, Underground Mall, Pork Soup, 83 BBQ + dense city blocks)
-  v.building(-2.8, -3.4, 2.2, 4.4, 2.0, 0x6c7b95, 0x9b72cf); // Hotel
-  v.building(-3.1, -1.2, 2.2, 2.2, 1.8, 0xe9eef2, 0x5ad1a0); // Seomyeon Underground
-  v.building(-5.3, -2.8, 1.6, 2.8, 1.6, 0xdce4ee, 0x5aa9e6); // West Seomyeon block
-  v.building(-4.7, -0.6, 1.4, 2.0, 1.3, 0xf3e8d2, 0xf4a261); // Jeonpo cafe alley
-  v.building(-0.9, -3.3, 1.9, 1.7, 1.7, 0xfff1d6, 0xf7b267); // Songjeong 3-dae Pork Soup
+  // [CENTER] Seomyeon hub (Hotel, Underground Mall, Pork Soup, 83 BBQ + open dog-friendly plaza)
+  v.building(-3.4, -4.0, 2.0, 4.2, 1.8, 0x6c7b95, 0x9b72cf); // Hotel (shifted north)
+  v.building(-3.6, -1.0, 1.9, 1.9, 1.6, 0xe9eef2, 0x5ad1a0); // Seomyeon Underground
+  v.building(-5.9, -3.2, 1.5, 2.5, 1.5, 0xdce4ee, 0x5aa9e6); // West Seomyeon block
+  v.building(-5.4, -0.4, 1.3, 1.8, 1.2, 0xf3e8d2, 0xf4a261); // Jeonpo cafe alley
+  v.building(-0.9, -4.0, 1.8, 1.6, 1.6, 0xfff1d6, 0xf7b267); // Songjeong 3-dae Pork Soup
   const steamMat = getPixelMaterial('solidPixel', { color: 0xffffff, transparent: true, opacity: 0.72 });
-  const steam = v.box(-0.9, 2.6, -3.3, 0.45, 0.45, 0.45, steamMat, false, false);
+  const steam = v.box(-0.9, 2.5, -4.0, 0.45, 0.45, 0.45, steamMat, false, false);
   animatedObjects.push((_dt, t) => {
-    steam.position.y = 2.6 + ((t * 1.0) % 1.6);
+    steam.position.y = 2.5 + ((t * 1.0) % 1.6);
   });
-  v.building(0.3, -1.4, 1.8, 1.8, 1.6, 0x4a2c2a, 0xef5b5b); // 83 BBQ
-  v.box(0.3, 2.8, -0.58, 1.3, 0.4, 0.12, getPixelMaterial('solidPixel', { color: 0xffd166, emissive: 0xff9f1c, emissiveIntensity: 1.0 }), false, false);
+  v.building(0.8, -1.8, 1.6, 1.6, 1.4, 0x4a2c2a, 0xef5b5b); // 83 BBQ
+  v.box(0.8, 2.6, -1.06, 1.2, 0.36, 0.12, getPixelMaterial('solidPixel', { color: 0xffd166, emissive: 0xff9f1c, emissiveIntensity: 1.0 }), false, false);
+  // Wide open tiled Seomyeon central plaza so corgi & frenchie stand out clearly
+  v.box(-1.8, 0.52, -2.0, 3.8, 0.06, 2.4, getPixelMaterial('solidPixel', { color: 0xe2e8f0 }), false, true);
   // Hwangnyeongsan beacon fire tower peak
   v.box(2.0, 1.55, -4.6, 0.65, 0.9, 0.65, stoneMat);
   v.box(2.0, 2.15, -4.6, 0.42, 0.35, 0.42, getPixelMaterial('solidPixel', { color: 0xff9f1c, emissive: 0xff6b35, emissiveIntensity: 1.0 }), false, false);
@@ -409,15 +414,15 @@ export function buildBusanMap(): IslandHandle {
   ];
   for (const [sx, sz] of sakuras) v.sakuraTree(sx, 0.5, sz, 1.3);
 
-  // Floating pixel district labels for instant real-world orientation
-  v.signLabel('金海機場', -13.4, 5.2, -2.0);
-  v.signLabel('西面', -2.0, 6.2, -2.4);
-  v.signLabel('廣安里', 5.4, 4.8, 1.4, 'rgba(20, 48, 86, 0.84)');
-  v.signLabel('海雲台', 9.8, 10.6, -1.4, 'rgba(20, 56, 78, 0.86)');
-  v.signLabel('東釜山', 14.8, 6.2, -6.0, 'rgba(66, 38, 84, 0.84)');
-  v.signLabel('甘川洞', -6.8, 4.8, 4.4, 'rgba(92, 48, 22, 0.84)');
-  v.signLabel('南浦', -3.0, 6.0, 4.0);
-  v.signLabel('影島', -0.6, 4.2, 8.0, 'rgba(26, 62, 82, 0.84)');
+  // Floating pixel district labels (lifted slightly higher for clean sightlines to the dogs)
+  v.signLabel('金海機場', -13.4, 5.8, -2.0);
+  v.signLabel('西面', -2.0, 7.0, -2.8);
+  v.signLabel('廣安里', 5.4, 5.4, 1.4, 'rgba(20, 48, 86, 0.84)');
+  v.signLabel('海雲台', 9.8, 11.0, -1.6, 'rgba(20, 56, 78, 0.86)');
+  v.signLabel('東釜山', 14.8, 6.8, -6.2, 'rgba(66, 38, 84, 0.84)');
+  v.signLabel('甘川洞', -6.8, 5.4, 4.4, 'rgba(92, 48, 22, 0.84)');
+  v.signLabel('南浦', -3.0, 6.6, 4.0);
+  v.signLabel('影島', -0.6, 4.8, 8.2, 'rgba(26, 62, 82, 0.84)');
 
   v.lamp(-1.8, 0.5, -1.0);
   v.lamp(3.8, 0.5, -0.1);

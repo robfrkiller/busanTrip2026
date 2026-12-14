@@ -175,7 +175,7 @@ export class AtmosphereController {
   constructor(scene: THREE.Scene) {
     this.scene = scene;
     this.scene.background = this.currentBg;
-    this.scene.fog = new THREE.FogExp2(this.currentFog.getHex(), 0.0115);
+    this.scene.fog = new THREE.FogExp2(this.currentFog.getHex(), 0.0072);
 
     this.hemi = new THREE.HemisphereLight(
       PRESETS.afternoon.hemiSky,
@@ -190,11 +190,12 @@ export class AtmosphereController {
     this.sun.shadow.mapSize.set(1024, 1024);
     this.sun.shadow.camera.near = 2;
     this.sun.shadow.camera.far = 80;
-    const d = 22;
+    const d = 34;
     this.sun.shadow.camera.left = -d;
     this.sun.shadow.camera.right = d;
     this.sun.shadow.camera.top = d;
     this.sun.shadow.camera.bottom = -d;
+    this.sun.shadow.camera.far = 110;
     this.sun.shadow.bias = -0.0008;
     scene.add(this.sun);
 
@@ -263,10 +264,11 @@ export class AtmosphereController {
     }
     scene.add(this.stars);
 
-    // Gwangalli M Drone Light Show positioned directly over Suyeong Bay / Gwangan Bridge
+    // Gwangalli M Drone Light Show positioned directly over Suyeong Bay / Gwangan Bridge (scaled with MAP_SCALE = 1.55)
     this.dronePatterns = buildDronePatterns();
     this.dronesGroup = new THREE.Group();
-    this.dronesGroup.position.set(6.5, 7.8, 2.3);
+    this.dronesGroup.position.set(10.1, 11.8, 3.6);
+    this.dronesGroup.scale.setScalar(1.3);
     this.dronesGroup.visible = false;
     const droneGeo = new THREE.BoxGeometry(0.36, 0.36, 0.36);
     const palette = [0x59e6ff, 0xff70c6, 0xffe066, 0x80ffdb, 0xffffff];

@@ -69,6 +69,12 @@ const hud = new Hud(hudRoot, bubbleLayer, ITINERARY, {
   onPetDog: (dogId) => {
     sceneManager.celebrateDogs(dogId);
     handleDogInteraction(dogId);
+  },
+  onFocusDogs: () => {
+    sceneManager.focusDogs();
+    sfx.dogHappy();
+    activeBubbleDog = 'both';
+    hud.updateState({ activeBubbleDog });
   }
 });
 

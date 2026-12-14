@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { DayItinerary } from '../data/itinerary';
 import { AtmosphereController } from './atmosphere';
 import { DogDuo, type DogId } from './dogs';
-import { buildBusanMap, type IslandHandle } from './islandBuilder';
+import { buildBusanMap, MAP_SCALE, type IslandHandle } from './islandBuilder';
 
 export interface SceneCallbacks {
   onDogClick: (dogId: DogId) => void;
@@ -60,7 +60,7 @@ export class SceneManager {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.minDistance = 6;
-    this.controls.maxDistance = 52;
+    this.controls.maxDistance = 78;
     this.controls.maxPolarAngle = Math.PI * 0.47;
     this.controls.target.set(0, 1, 0);
     this.controls.addEventListener('start', () => {
@@ -78,6 +78,10 @@ export class SceneManager {
     this.animate();
   }
 
+  private toWorld(pos: [number, number, number]): [number, number, number] {
+    return [pos[0] * MAP_SCALE, (pos[1] - 0.5) * MAP_SCALE, pos[2] * MAP_SCALE];
+  }
+
   setDay(day: DayItinerary, initialStopIndex = 0) {
     if (!this.island) {
       this.island = buildBusanMap();
@@ -87,12 +91,17 @@ export class SceneManager {
     this.island.setDayRoute(day, initialStopIndex);
 
     const stop = day.stops[initialStopIndex];
-    this.dogs.setTarget(stop.position, true);
+    const worldPos = this.toWorld(stop.position);
+    this.dogs.setTarget(worldPos, true);
     this.atmosphere.setPeriod(stop.period);
     this.atmosphere.setDroneShow(Boolean(stop.droneShow));
 
-    this.camGoalTarget.set(stop.position[0] * 0.65, 1.0, stop.position[2] * 0.65);
-    this.camGoalPos.set(...day.defaultCamera);
+    this.camGoalTarget.set(worldPos[0], worldPos[1] + 1.0, worldPos[2]);
+    this.camGoalPos.set(
+      worldPos[0] + stop.cameraOffset[0] * 1.15,
+      worldPos[1] + stop.cameraOffset[1] * 1.15,
+      worldPos[2] + stop.cameraOffset[2] * 1.15
+    );
     this.camTransitioning = true;
   }
 
@@ -100,17 +109,30 @@ export class SceneManager {
     this.activeStopIndex = stopIndex;
     this.island?.setActiveStop(stopIndex);
     const stop = day.stops[stopIndex];
-    this.dogs.setTarget(stop.position, false);
+    const worldPos = this.toWorld(stop.position);
+    this.dogs.setTarget(worldPos, false);
     this.atmosphere.setPeriod(stop.period);
     this.atmosphere.setDroneShow(Boolean(stop.droneShow));
 
-    this.camGoalTarget.set(stop.position[0], stop.position[1] + 0.6, stop.position[2]);
+    this.camGoalTarget.set(worldPos[0], worldPos[1] + 1.0, worldPos[2]);
     this.camGoalPos.set(
-      stop.position[0] + stop.cameraOffset[0],
-      stop.position[1] + stop.cameraOffset[1],
-      stop.position[2] + stop.cameraOffset[2]
+      worldPos[0] + stop.cameraOffset[0] * 1.05,
+      worldPos[1] + stop.cameraOffset[1] * 0.98,
+      worldPos[2] + stop.cameraOffset[2] * 1.08
     );
     this.camTransitioning = true;
+  }
+
+  focusDogs() {
+    const c = this.dogs.getHeadWorldPosition('corgi');
+    const f = this.dogs.getHeadWorldPosition('frenchie');
+    const mx = (c.x + f.x) / 2;
+    const my = Math.min(c.y, f.y) - 0.6;
+    const mz = (c.z + f.z) / 2;
+    this.camGoalTarget.set(mx, my, mz);
+    this.camGoalPos.set(mx + 6.5, my + 5.8, mz + 9.2);
+    this.camTransitioning = true;
+    this.dogs.triggerHappy();
   }
 
   celebrateDogs(dogId?: DogId) {

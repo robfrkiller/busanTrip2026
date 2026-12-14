@@ -7,6 +7,7 @@ export interface HudCallbacks {
   onToggleTour: () => void;
   onToggleSound: () => void;
   onPetDog: (dogId: DogId) => void;
+  onFocusDogs: () => void;
 }
 
 const PERIOD_META: Record<TimePeriod, { icon: string; label: string }> = {
@@ -209,6 +210,9 @@ export class Hud {
         </div>
         <nav class="day-tabs" aria-label="切換每日行程">${dayTabsHtml}</nav>
         <div class="top-actions">
+          <button class="mc-btn" id="btn-find-dogs" title="鏡頭拉近特寫肥肥柯基與白法鬥">
+            🎯 找狗狗
+          </button>
           <button class="mc-btn ${this.state.tourPlaying ? 'btn-active' : ''}" id="btn-tour" title="自動巡禮播放當日行程">
             ${this.state.tourPlaying ? '⏸ 暫停巡禮' : '▶ 自動巡禮'}
           </button>
@@ -276,6 +280,7 @@ export class Hud {
         this.callbacks.onSelectStop(Number(btn.dataset.stop));
       });
     });
+    this.root.querySelector('#btn-find-dogs')?.addEventListener('click', () => this.callbacks.onFocusDogs());
     this.root.querySelector('#btn-tour')?.addEventListener('click', () => this.callbacks.onToggleTour());
     this.root.querySelector('#btn-sound')?.addEventListener('click', () => this.callbacks.onToggleSound());
     this.root.querySelectorAll<HTMLButtonElement>('[data-pet]').forEach((btn) => {

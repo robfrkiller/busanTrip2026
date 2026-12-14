@@ -220,31 +220,52 @@ export class DogDuo {
     this.corgi = {
       ...buildCorgi(),
       targetPos: new THREE.Vector3(),
-      baseY: 0.5,
+      baseY: 0.75,
       jumpTimer: 0,
       spinTimer: 0,
       walkPhase: 0,
-      sideOffset: new THREE.Vector3(-0.78, 0, 0.2)
+      sideOffset: new THREE.Vector3(-1.18, 0, 0.35)
     };
     this.frenchie = {
       ...buildFrenchie(),
       targetPos: new THREE.Vector3(),
-      baseY: 0.5,
+      baseY: 0.75,
       jumpTimer: 0,
       spinTimer: 0,
       walkPhase: 1.5,
-      sideOffset: new THREE.Vector3(0.78, 0, -0.2)
+      sideOffset: new THREE.Vector3(1.18, 0, -0.35)
     };
+
+    // Scale both protagonists up so they are super clear & heroic against the expanded Busan map
+    this.corgi.root.scale.setScalar(1.42);
+    this.frenchie.root.scale.setScalar(1.42);
+
+    // Subtle glowing underfoot halo rings so the dogs are always easy to spot!
+    const corgiHalo = new THREE.Mesh(
+      new THREE.RingGeometry(0.62, 0.86, 16),
+      new THREE.MeshBasicMaterial({ color: 0xffa94d, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    corgiHalo.rotation.x = -Math.PI / 2;
+    corgiHalo.position.y = 0.04;
+    this.corgi.root.add(corgiHalo);
+
+    const frenchieHalo = new THREE.Mesh(
+      new THREE.RingGeometry(0.62, 0.86, 16),
+      new THREE.MeshBasicMaterial({ color: 0x4cc9f0, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    frenchieHalo.rotation.x = -Math.PI / 2;
+    frenchieHalo.position.y = 0.04;
+    this.frenchie.root.add(frenchieHalo);
+
     this.group.add(this.corgi.root, this.frenchie.root);
   }
 
-  setTarget(pos: [number, number, number], instant = false) {
-    const [x, y, z] = pos;
-    const baseY = y - 0.5;
-    this.corgi.targetPos.set(x + this.corgi.sideOffset.x, baseY, z + this.corgi.sideOffset.z);
-    this.frenchie.targetPos.set(x + this.frenchie.sideOffset.x, baseY, z + this.frenchie.sideOffset.z);
-    this.corgi.baseY = baseY;
-    this.frenchie.baseY = baseY;
+  setTarget(worldPos: [number, number, number], instant = false) {
+    const [x, y, z] = worldPos;
+    this.corgi.targetPos.set(x + this.corgi.sideOffset.x, y, z + this.corgi.sideOffset.z);
+    this.frenchie.targetPos.set(x + this.frenchie.sideOffset.x, y, z + this.frenchie.sideOffset.z);
+    this.corgi.baseY = y;
+    this.frenchie.baseY = y;
 
     if (instant) {
       this.corgi.root.position.copy(this.corgi.targetPos);
@@ -264,7 +285,7 @@ export class DogDuo {
     const rig = id === 'corgi' ? this.corgi : this.frenchie;
     const world = new THREE.Vector3();
     rig.headGroup.getWorldPosition(world);
-    world.y += 1.05;
+    world.y += 1.45;
     return world;
   }
 
