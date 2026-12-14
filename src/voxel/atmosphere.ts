@@ -263,10 +263,10 @@ export class AtmosphereController {
     }
     scene.add(this.stars);
 
-    // Gwangalli M Drone Light Show
+    // Gwangalli M Drone Light Show positioned directly over Suyeong Bay / Gwangan Bridge
     this.dronePatterns = buildDronePatterns();
     this.dronesGroup = new THREE.Group();
-    this.dronesGroup.position.set(5.5, 9.2, -5.8);
+    this.dronesGroup.position.set(6.5, 7.8, 2.3);
     this.dronesGroup.visible = false;
     const droneGeo = new THREE.BoxGeometry(0.36, 0.36, 0.36);
     const palette = [0x59e6ff, 0xff70c6, 0xffe066, 0x80ffdb, 0xffffff];

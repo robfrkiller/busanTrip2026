@@ -5,8 +5,9 @@ import { getGrassBlockMaterials, getPixelMaterial } from './textures';
 export interface IslandHandle {
   group: THREE.Group;
   beaconMeshes: THREE.Mesh[];
-  update: (dt: number, elapsed: number, activeStopIndex: number) => void;
+  setDayRoute: (day: DayItinerary, activeStopIndex: number) => void;
   setActiveStop: (stopIndex: number) => void;
+  update: (dt: number, elapsed: number, activeStopIndex: number) => void;
   dispose: () => void;
 }
 
@@ -47,56 +48,22 @@ class VoxelHelper {
     return mesh;
   }
 
-  block(x: number, y: number, z: number, type: string, color?: number, emissive?: number, emissiveIntensity = 0.6) {
-    const mat =
-      type === 'grass'
-        ? getGrassBlockMaterials()
-        : getPixelMaterial(type, { color, emissive, emissiveIntensity });
-    return this.box(x, y, z, 1, 1, 1, mat);
-  }
-
-  tree(x: number, y: number, z: number, height = 2) {
+  tree(x: number, y: number, z: number, height = 1.6) {
     const wood = getPixelMaterial('wood');
     const leaves = getPixelMaterial('leaves');
-    this.box(x, y + height / 2, z, 0.7, height, 0.7, wood);
-    this.box(x, y + height + 0.5, z, 2.2, 1.1, 2.2, leaves);
-    this.box(x, y + height + 1.35, z, 1.3, 0.9, 1.3, leaves);
+    this.box(x, y + height / 2, z, 0.52, height, 0.52, wood);
+    this.box(x, y + height + 0.42, z, 1.5, 0.85, 1.5, leaves);
+    this.box(x, y + height + 1.05, z, 0.9, 0.65, 0.9, leaves);
   }
 
   lamp(x: number, y: number, z: number) {
     const pole = getPixelMaterial('solidPixel', { color: 0x3b414c });
     const glow = getPixelMaterial('solidPixel', { color: 0xffe88c, emissive: 0xffd152, emissiveIntensity: 0.95 });
-    this.box(x, y + 1, z, 0.22, 2, 0.22, pole);
-    this.box(x, y + 2.15, z, 0.52, 0.45, 0.52, glow, false, false);
+    this.box(x, y + 0.85, z, 0.16, 1.7, 0.16, pole);
+    this.box(x, y + 1.8, z, 0.38, 0.34, 0.38, glow, false, false);
   }
-}
 
-export function buildIsland(day: DayItinerary): IslandHandle {
-  const group = new THREE.Group();
-  const v = new VoxelHelper(group);
-  const animatedObjects: ((dt: number, elapsed: number) => void)[] = [];
-
-  // Shared floating Minecraft base island (28 x 16)
-  const islandW = 28;
-  const islandD = 16;
-  const stoneMat = getPixelMaterial('stone');
-  const dirtMat = getPixelMaterial('dirt');
-  const grassTopMats = getGrassBlockMaterials();
-  const sandMat = getPixelMaterial('sand');
-  const waterMat = getPixelMaterial('water', { transparent: true, opacity: 0.84 });
-  const roadMat = getPixelMaterial('road');
-  const windowMat = getPixelMaterial('window', { emissive: 0xffcb66, emissiveIntensity: 0.65 });
-
-  // Under-island tapered floating rock core
-  v.box(0, -1.5, 0, islandW - 2, 2, islandD - 2, stoneMat, false, true);
-  v.box(0, -3.1, 0, islandW - 8, 1.4, islandD - 6, stoneMat, false, false);
-  v.box(0, -4.2, 0, islandW - 14, 1, islandD - 10, dirtMat, false, false);
-
-  // Top grass slab
-  v.box(0, 0, 0, islandW, 1, islandD, grassTopMats, false, true);
-
-  // Helper to build a cute mini voxel house/building
-  const building = (
+  building(
     x: number,
     z: number,
     w: number,
@@ -104,325 +71,348 @@ export function buildIsland(day: DayItinerary): IslandHandle {
     d: number,
     wallColor: number,
     roofColor: number,
+    baseY = 0.5,
     withWindows = true
-  ) => {
+  ) {
     const wall = getPixelMaterial('solidPixel', { color: wallColor });
     const roof = getPixelMaterial('solidPixel', { color: roofColor });
-    v.box(x, 0.5 + h / 2, z, w, h, d, wall);
-    v.box(x, 0.5 + h + 0.35, z, w + 0.4, 0.7, d + 0.4, roof);
-    if (withWindows && w >= 2 && h >= 2) {
-      v.box(x, 0.5 + h * 0.55, z + d / 2 + 0.04, w * 0.65, Math.min(h * 0.45, 1.4), 0.1, windowMat, false, false);
-    }
-  };
-
-  if (day.islandType === 'day1') {
-    // Airport tarmac & runway strip
-    const runway = getPixelMaterial('runway');
-    v.box(-6, 0.54, 4, 12, 0.12, 3.6, runway, false, true);
-    // KHH airport mini terminal
-    building(-9, 1.2, 4.2, 2.2, 2.2, 0xf2f4f8, 0x3f88c5);
-    // Control tower
-    building(-12, -2.5, 1.4, 4.8, 1.4, 0xdfe7ee, 0xe85d75, true);
-    // Voxel airplane that gently bobs on runway
-    const plane = new THREE.Group();
-    const pWhite = getPixelMaterial('solidPixel', { color: 0xffffff });
-    const pBlue = getPixelMaterial('solidPixel', { color: 0x3f88c5 });
-    const pBody = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.85, 0.9), pWhite);
-    plane.add(pBody);
-    const pWing = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.18, 3.8), pBlue);
-    pWing.position.set(0.2, -0.05, 0);
-    plane.add(pWing);
-    const pTail = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.1, 0.25), pBlue);
-    pTail.position.set(-1.35, 0.65, 0);
-    plane.add(pTail);
-    plane.position.set(-6.5, 1.35, 4);
-    group.add(plane);
-    animatedObjects.push((_dt, t) => {
-      plane.position.y = 1.35 + Math.sin(t * 2.2) * 0.12;
-      plane.position.x = -6.5 + Math.sin(t * 0.6) * 2.2;
-    });
-
-    // Gimhae terminal
-    building(-2, -3.5, 4.6, 2.4, 2.8, 0xeef3f7, 0x457b9d);
-    // City road
-    v.box(5.5, 0.54, 0.5, 11, 0.12, 3, roadMat, false, true);
-    // Hotel skyscraper
-    building(4.2, -4.5, 3.2, 6.0, 2.8, 0x6c7b95, 0x9b72cf);
-    // 83 BBQ glowing restaurant
-    building(9.2, 4.2, 3.6, 2.6, 2.6, 0x4a2c2a, 0xef5b5b);
-    const sign = getPixelMaterial('solidPixel', { color: 0xffd166, emissive: 0xff9f1c, emissiveIntensity: 1.0 });
-    v.box(9.2, 3.8, 5.5, 2.6, 0.7, 0.2, sign, false, false);
-
-    v.tree(-1, 0.5, 6.2, 2);
-    v.tree(12, 0.5, -5.2, 2);
-    v.lamp(2, 0.5, 2.2);
-    v.lamp(7.2, 0.5, 2.2);
-    v.lamp(11.4, 0.5, 2.2);
-  } else if (day.islandType === 'day2') {
-    // Seomyeon shopping district on the left
-    v.box(-6, 0.54, 0.5, 11, 0.12, 3.5, roadMat, false, true);
-    building(-9.5, -3.6, 3.8, 4.2, 3.0, 0xe9eef2, 0x5ad1a0);
-    building(-4.2, -4.6, 3.4, 2.6, 2.6, 0xfff1d6, 0xf7b267); // Pork soup shop
-    const soupSteam = getPixelMaterial('solidPixel', { color: 0xffffff, transparent: true, opacity: 0.75 });
-    const steam = v.box(-4.2, 4.1, -4.6, 0.6, 0.6, 0.6, soupSteam, false, false);
-    animatedObjects.push((_dt, t) => {
-      steam.position.y = 4.1 + ((t * 1.1) % 2.0);
-    });
-    building(-9.5, 5.2, 3.6, 2.8, 2.4, 0xf6d8ae, 0xff70a6);
-
-    // Gwangalli sandy beach & sparkling sea on the right
-    v.box(5.5, 0.45, 2.8, 15, 0.3, 6.2, sandMat, false, true);
-    v.box(5.5, 0.36, -4.2, 16, 0.32, 7.6, waterMat, false, true);
-
-    // Iconic Gwangan Bridge spanning across the sea!
-    const bridgeMat = getPixelMaterial('solidPixel', { color: 0xdce6f2, emissive: 0x3b82f6, emissiveIntensity: 0.45 });
-    const bridgeGlow = getPixelMaterial('solidPixel', { color: 0x7ae8ff, emissive: 0x38bdf8, emissiveIntensity: 0.95 });
-    v.box(5.8, 2.2, -4.8, 14.5, 0.5, 1.3, bridgeMat);
-    // Two suspension towers
-    for (const tx of [2.0, 9.6]) {
-      v.box(tx, 3.4, -4.2, 0.6, 5.2, 0.6, bridgeMat);
-      v.box(tx, 3.4, -5.4, 0.6, 5.2, 0.6, bridgeMat);
-      v.box(tx, 5.7, -4.8, 0.6, 0.5, 1.6, bridgeGlow, false, false);
-      v.box(tx, 3.6, -4.8, 0.5, 0.4, 1.4, bridgeGlow, false, false);
-    }
-    // Glowing cable accents
-    for (let i = 0; i < 9; i++) {
-      const lx = 2.6 + i * 0.8;
-      const ly = 5.1 - Math.sin((i / 8) * Math.PI) * 2.1;
-      v.box(lx, ly, -4.2, 0.25, 0.25, 0.25, bridgeGlow, false, false);
-    }
-
-    // Beach parasols
-    v.box(3.2, 1.1, 4.6, 0.18, 1.2, 0.18, getPixelMaterial('wood'));
-    v.box(3.2, 1.8, 4.6, 1.7, 0.35, 1.7, getPixelMaterial('solidPixel', { color: 0xff6b6b }));
-    v.box(8.8, 1.1, 4.4, 0.18, 1.2, 0.18, getPixelMaterial('wood'));
-    v.box(8.8, 1.8, 4.4, 1.7, 0.35, 1.7, getPixelMaterial('solidPixel', { color: 0x4cc9f0 }));
-
-    v.lamp(-1.8, 0.5, 1.2);
-    v.lamp(1.8, 0.5, 1.2);
-    v.lamp(6.5, 0.5, 1.2);
-    v.lamp(11.0, 0.5, 1.2);
-    v.tree(-12, 0.5, 1.5, 2);
-  } else if (day.islandType === 'day3') {
-    // Sea along front edge
-    v.box(0, 0.38, 6.2, 28, 0.28, 3.6, waterMat, false, true);
-    v.box(0, 0.44, 3.8, 28, 0.22, 2.2, sandMat, false, true);
-
-    // Elevated Sky Capsule track + moving colorful capsule pods
-    const railMat = getPixelMaterial('solidPixel', { color: 0x5c6773 });
-    v.box(-6.5, 2.2, 4.2, 12.5, 0.35, 1.1, railMat);
-    for (const px of [-11.5, -7.5, -3.5, -0.5]) {
-      v.box(px, 1.3, 4.2, 0.45, 1.8, 0.45, railMat);
-    }
-    const podA = v.box(-9, 2.95, 4.2, 1.5, 1.1, 1.1, getPixelMaterial('solidPixel', { color: 0xff595e }));
-    const podB = v.box(-5, 2.95, 4.2, 1.5, 1.1, 1.1, getPixelMaterial('solidPixel', { color: 0xffca3a }));
-    animatedObjects.push((_dt, t) => {
-      podA.position.x = -6.5 + Math.sin(t * 0.55) * 4.8;
-      podB.position.x = -6.5 + Math.sin(t * 0.55 + Math.PI) * 4.8;
-    });
-
-    // Slam Dunk crossing marker (red & white pole)
-    v.box(-6.2, 1.6, 2.2, 0.24, 2.2, 0.24, getPixelMaterial('solidPixel', { color: 0xffca3a }));
-    v.box(-6.2, 2.2, 2.2, 1.5, 0.22, 0.22, getPixelMaterial('solidPixel', { color: 0x222222 }));
-
-    // Skyline Luge hill & track
-    v.box(-2.2, 1.0, -4.6, 5.2, 1.0, 4.0, grassTopMats);
-    v.box(-2.2, 1.8, -5.4, 3.8, 0.8, 2.2, grassTopMats);
-    const lugeRoad = getPixelMaterial('solidPixel', { color: 0x4ecdc4 });
-    v.box(-2.2, 0.56, -2.1, 3.2, 0.14, 2.6, lugeRoad, false, true);
-
-    // Brick Campus colorful tower
-    building(1.2, -3.5, 2.4, 2.2, 2.4, 0xffd166, 0xef476f, false);
-    v.box(1.2, 3.1, -3.5, 1.2, 0.8, 1.2, getPixelMaterial('solidPixel', { color: 0x06d6a0 }));
-
-    // Lotte World castle!
-    building(4.8, -4.8, 3.6, 3.2, 3.0, 0xfdf0d5, 0xff70a6, true);
-    v.box(3.4, 4.8, -4.8, 1.0, 2.2, 1.0, getPixelMaterial('solidPixel', { color: 0x5aa9e6 }));
-    v.box(6.2, 4.8, -4.8, 1.0, 2.2, 1.0, getPixelMaterial('solidPixel', { color: 0x5aa9e6 }));
-    v.box(4.8, 5.4, -4.8, 1.2, 2.8, 1.2, getPixelMaterial('solidPixel', { color: 0xff70a6 }));
-
-    // Iconic tall Busan X the SKY tower (LCT)
-    const towerMat = getPixelMaterial('glass', { emissive: 0x3b82f6, emissiveIntensity: 0.28 });
-    v.box(8.8, 5.2, -0.5, 2.5, 9.4, 2.5, towerMat);
-    v.box(8.8, 9.9, -0.5, 2.9, 0.7, 2.9, getPixelMaterial('solidPixel', { color: 0xf4a261, emissive: 0xf4a261, emissiveIntensity: 0.6 }));
-    // Starbucks green accent band near top & terrace deck for dogs
-    v.box(8.8, 8.6, 0.8, 2.2, 0.5, 0.2, getPixelMaterial('solidPixel', { color: 0x00704a, emissive: 0x009966, emissiveIntensity: 0.6 }));
-    v.box(9.0, 0.53, 2.0, 2.8, 0.12, 2.2, getPixelMaterial('wood'), false, true);
-
-    // Club D Oasis sparkling pool
-    v.box(11.6, 0.56, 3.2, 3.4, 0.2, 2.6, waterMat, false, true);
-    building(12.2, 0.8, 2.4, 2.0, 2.2, 0xffffff, 0x48cae4);
-
-    v.tree(-12, 0.5, -2.5, 2);
-    v.tree(-9, 0.5, -4.5, 3);
-    v.lamp(6.5, 0.5, 2.2);
-  } else if (day.islandType === 'day4') {
-    // Sea on bottom edge for Songdo Cable Car & Huinnyeoul
-    v.box(2, 0.36, 4.6, 22, 0.28, 6.4, waterMat, false, true);
-
-    // Gamcheon Culture Village terraced pastel houses (top-left hill)
-    v.box(-8.5, 1.0, -4.2, 8.5, 1.0, 6.2, stoneMat);
-    const gamcheonColors = [0xff9f1c, 0x56cfe1, 0xff70a6, 0xffe066, 0x9b72cf, 0x72efdd];
-    let ci = 0;
-    for (let row = 0; row < 2; row++) {
-      for (let col = 0; col < 3; col++) {
-        const hx = -11.2 + col * 2.5;
-        const hz = -5.6 + row * 2.5;
-        const hh = row === 0 ? 2.6 : 1.7;
-        building(hx, hz, 2.0, hh, 1.9, gamcheonColors[ci % gamcheonColors.length], 0x3b82f6, true);
-        ci++;
-      }
-    }
-
-    // Songdo Marine Cable Car towers + wooden boarding pier + moving gondola!
-    const towerSteel = getPixelMaterial('solidPixel', { color: 0xe2e8f0 });
-    v.box(-2.0, 0.52, 4.0, 4.2, 0.16, 2.4, getPixelMaterial('wood'), false, true);
-    v.box(-5.8, 2.6, 3.8, 0.65, 4.2, 0.65, towerSteel);
-    v.box(1.8, 2.6, 3.8, 0.65, 4.2, 0.65, towerSteel);
-    v.box(-2.0, 4.4, 3.8, 8.0, 0.14, 0.14, towerSteel, false, false);
-    const gondola = new THREE.Group();
-    const gBody = new THREE.Mesh(
-      new THREE.BoxGeometry(1.1, 1.0, 1.0),
-      getPixelMaterial('glass', { emissive: 0x00b4d8, emissiveIntensity: 0.4 })
-    );
-    gBody.position.y = -0.8;
-    gondola.add(gBody);
-    const gRoof = new THREE.Mesh(
-      new THREE.BoxGeometry(1.2, 0.25, 1.1),
-      getPixelMaterial('solidPixel', { color: 0x0077b6 })
-    );
-    gRoof.position.y = -0.25;
-    gondola.add(gRoof);
-    gondola.position.set(-2.0, 4.4, 3.8);
-    group.add(gondola);
-    animatedObjects.push((_dt, t) => {
-      gondola.position.x = -2.0 + Math.sin(t * 0.7) * 3.1;
-    });
-
-    // ARTE MUSEUM sleek dark glowing box
-    building(2.8, -3.5, 4.2, 3.2, 3.2, 0x24193a, 0x9d4edd, false);
-    const arteGlow = getPixelMaterial('solidPixel', { color: 0xc77dff, emissive: 0x9d4edd, emissiveIntensity: 0.9 });
-    v.box(2.8, 2.2, -1.86, 2.6, 1.2, 0.12, arteGlow, false, false);
-
-    // Huinnyeoul white-and-blue cliffside village
-    building(7.6, 1.8, 2.2, 2.1, 2.0, 0xffffff, 0x0096c7);
-    building(9.8, 2.4, 1.8, 1.7, 1.8, 0xf8f9fa, 0x48cae4);
-
-    // Nampo underground shopping arch
-    building(10.2, -3.8, 4.2, 3.4, 2.8, 0x3b3556, 0xf15bb5);
-    v.lamp(8.5, 0.5, -1.4);
-    v.lamp(11.8, 0.5, -1.4);
-    v.tree(-12.5, 0.5, 2.5, 2);
-  } else {
-    // Day 5: Departure airport & cozy return home
-    const runway = getPixelMaterial('runway');
-    v.box(2, 0.54, 1.2, 18, 0.12, 3.8, runway, false, true);
-    building(-8.8, -2.5, 3.6, 3.8, 2.8, 0xffe8d6, 0xffb703); // Hotel
-    building(-1.0, -4.0, 5.2, 2.8, 3.0, 0xeef3f7, 0x5aa9e6); // Gimhae departure hall
-    building(8.5, -4.2, 4.0, 2.5, 2.6, 0xf2f9e8, 0x8ac926); // Home KHH gate
-
-    // Departing airplane flying gently up and looping
-    const plane = new THREE.Group();
-    const pWhite = getPixelMaterial('solidPixel', { color: 0xffffff });
-    const pGold = getPixelMaterial('solidPixel', { color: 0xffb703 });
-    plane.add(new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.9, 1.0), pWhite));
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.18, 4.0), pGold);
-    plane.add(wing);
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.2, 0.25), pGold);
-    tail.position.set(-1.4, 0.65, 0);
-    plane.add(tail);
-    plane.position.set(1.5, 2.2, 1.2);
-    group.add(plane);
-    animatedObjects.push((_dt, t) => {
-      const p = (t * 0.25) % 1;
-      plane.position.x = -5 + p * 14;
-      plane.position.y = 1.6 + Math.sin(p * Math.PI) * 2.4;
-      plane.rotation.z = Math.cos(p * Math.PI) * 0.18;
-    });
-
-    v.tree(-11.5, 0.5, 4.8, 2);
-    v.tree(11.5, 0.5, 4.8, 2);
-    v.lamp(-5, 0.5, -1.6);
-    v.lamp(4, 0.5, -1.6);
-  }
-
-  // Stop path dotted stepping stones
-  const stoneStepMat = getPixelMaterial('solidPixel', { color: 0xe2e8f0, emissive: 0xffffff, emissiveIntensity: 0.15 });
-  for (let i = 0; i < day.stops.length - 1; i++) {
-    const a = day.stops[i].position;
-    const b = day.stops[i + 1].position;
-    const steps = 6;
-    for (let s = 1; s < steps; s++) {
-      const t = s / steps;
-      const sx = a[0] + (b[0] - a[0]) * t;
-      const sz = a[2] + (b[2] - a[2]) * t;
-      v.box(sx, 0.56, sz, 0.42, 0.1, 0.42, stoneStepMat, false, true);
+    const windowMat = getPixelMaterial('window', { emissive: 0xffcb66, emissiveIntensity: 0.65 });
+    this.box(x, baseY + h / 2, z, w, h, d, wall);
+    this.box(x, baseY + h + 0.25, z, w + 0.25, 0.5, d + 0.25, roof);
+    if (withWindows && w >= 1.5 && h >= 1.5) {
+      this.box(x, baseY + h * 0.55, z + d / 2 + 0.04, w * 0.62, Math.min(h * 0.45, 1.3), 0.08, windowMat, false, false);
     }
   }
+}
 
-  // Waypoint beacons for each stop
-  const beaconMeshes: THREE.Mesh[] = [];
-  const beamMeshes: THREE.Mesh[] = [];
-  day.stops.forEach((stop, index) => {
-    const colorHex = parseInt(stop.badgeColor.replace('#', ''), 16) || 0x4cc9f0;
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: colorHex,
-      transparent: true,
-      opacity: 0.9
-    });
-    const ring = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.14, 1.5), ringMat);
-    ring.position.set(stop.position[0], stop.position[1] - 0.42, stop.position[2]);
-    ring.userData = { kind: 'stop', stopIndex: index };
-    group.add(ring);
-    beaconMeshes.push(ring);
+export function buildBusanMap(): IslandHandle {
+  const group = new THREE.Group();
+  const v = new VoxelHelper(group);
+  const animatedObjects: ((dt: number, elapsed: number) => void)[] = [];
 
-    const beamMat = new THREE.MeshBasicMaterial({
-      color: colorHex,
-      transparent: true,
-      opacity: 0.28
-    });
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.45, 7.5, 0.45), beamMat);
-    beam.position.set(stop.position[0], stop.position[1] + 3.5, stop.position[2]);
-    beam.visible = false;
-    group.add(beam);
-    beamMeshes.push(beam);
+  const stoneMat = getPixelMaterial('stone');
+  const dirtMat = getPixelMaterial('dirt');
+  const grassMats = getGrassBlockMaterials();
+  const sandMat = getPixelMaterial('sand');
+  const waterMat = getPixelMaterial('water', { transparent: true, opacity: 0.86 });
+  const deepWaterMat = getPixelMaterial('solidPixel', { color: 0x1b65a6, transparent: true, opacity: 0.92 });
+  const runwayMat = getPixelMaterial('runway');
+
+  // --- 1. Surrounding sea & floating voxel base ---
+  v.box(1.5, -1.6, 0.8, 36, 2.2, 24, stoneMat, false, true);
+  v.box(1.5, -3.2, 0.8, 28, 1.3, 18, dirtMat, false, false);
+  // Wide ocean plane around Busan peninsula (south/east/bay)
+  v.box(1.5, 0.12, 0.8, 36, 0.5, 24, waterMat, false, true);
+  v.box(1.5, -0.22, 0.8, 36, 0.2, 24, deepWaterMat, false, false);
+
+  // --- 2. Real Busan landmass silhouettes (North=-Z, South=+Z, West=-X, East=+X) ---
+  // West Busan (Gangseo / Gimhae Airport plain west of Nakdong River)
+  v.box(-13.6, 0.0, -2.5, 5.2, 1.0, 9.8, grassMats, false, true);
+  // Nakdong River channel runs north-south around x = -10.3 (leaves water visible!)
+  // Central & North Busan mainland (Sasang -> Seomyeon -> Dongnae -> Geumjeongsan)
+  v.box(-1.6, 0.0, -5.2, 16.0, 1.0, 9.8, grassMats, false, true);
+  // Geumjeongsan / Hwangnyeongsan green mountain ridges for authentic Busan skyline
+  v.box(-5.2, 0.85, -8.4, 7.2, 0.8, 3.0, grassMats, false, true);
+  v.box(-4.8, 1.45, -8.8, 4.4, 0.6, 1.8, grassMats, false, true);
+  v.box(2.0, 0.8, -4.6, 4.2, 0.7, 2.6, grassMats, false, true); // Hwangnyeongsan peak between Seomyeon & Gwangalli
+
+  // Southwest peninsula (Saha / Gamcheon / Songdo / Jung-gu Nampo)
+  v.box(-6.0, 0.0, 2.2, 7.2, 1.0, 7.6, grassMats, false, true);
+  v.box(-3.0, 0.0, 3.2, 3.6, 1.0, 4.8, grassMats, false, true); // Nampo / Jagalchi waterfront
+
+  // Suyeong / Gwangalli peninsula curving around Suyeong Bay
+  v.box(4.6, 0.0, -1.6, 4.8, 1.0, 4.4, grassMats, false, true);
+  v.box(4.6, 0.44, 0.35, 4.6, 0.16, 1.4, sandMat, false, true); // Gwangalli sandy beach!
+
+  // Haeundae & East Busan / Gijang coastline curving northeast
+  v.box(10.8, 0.0, -2.6, 6.2, 1.0, 4.2, grassMats, false, true);
+  v.box(9.6, 0.44, -0.3, 4.8, 0.16, 1.4, sandMat, false, true); // Haeundae Beach!
+  v.box(14.5, 0.0, -5.6, 5.2, 1.0, 6.6, grassMats, false, true); // Gijang / Lotte / Luge
+  v.box(13.6, 0.0, -2.2, 2.8, 1.0, 2.6, grassMats, false, true); // Cheongsapo headland
+
+  // Yeongdo Island (separated from Nampo by the harbor channel!)
+  v.box(-0.7, 0.0, 7.9, 4.0, 1.0, 4.4, grassMats, false, true);
+  v.box(-1.1, 0.55, 7.8, 2.2, 0.4, 2.2, stoneMat, false, true);
+
+  // Cute mini floating Kaohsiung (KHH) island off the southwest corner
+  v.box(-14.2, 0.0, 8.8, 4.6, 1.0, 3.8, grassMats, false, true);
+  v.box(-14.2, -1.2, 8.8, 3.4, 1.4, 2.6, stoneMat, false, false);
+  v.box(-14.2, 0.53, 8.8, 3.8, 0.12, 1.6, runwayMat, false, true);
+  v.building(-14.2, 7.6, 2.4, 1.4, 1.4, 0xf2f4f8, 0x3f88c5);
+  // Dotted sky flight arc connecting KHH <-> PUS
+  const flightDotMat = getPixelMaterial('solidPixel', { color: 0xffffff, emissive: 0xffe066, emissiveIntensity: 0.7 });
+  for (let i = 1; i <= 7; i++) {
+    const t = i / 8;
+    const fx = -14.2 + (-13.2 - -14.2) * t;
+    const fz = 8.8 + (-1.6 - 8.8) * t;
+    const fy = 1.1 + Math.sin(t * Math.PI) * 3.2;
+    v.box(fx, fy, fz, 0.28, 0.28, 0.28, flightDotMat, false, false);
+  }
+
+  // --- 3. Real Busan Metro line guides on the terrain ---
+  const line1 = getPixelMaterial('solidPixel', { color: 0xff7b00 }); // Line 1 (Orange)
+  const line2 = getPixelMaterial('solidPixel', { color: 0x00a86b }); // Line 2 (Green)
+  const lrt = getPixelMaterial('solidPixel', { color: 0x8338ec });   // Busan-Gimhae LRT (Purple)
+  // LRT: Gimhae Airport -> Sasang
+  v.box(-10.4, 0.56, -1.8, 4.6, 0.1, 0.32, lrt, false, true);
+  // Line 2: Sasang -> Seomyeon -> Gwangalli -> Haeundae
+  v.box(-5.2, 0.55, -1.8, 6.2, 0.1, 0.32, line2, false, true);
+  v.box(1.5, 0.55, -1.0, 6.8, 0.1, 0.32, line2, false, true);
+  v.box(7.2, 0.55, -1.0, 5.2, 0.1, 0.32, line2, false, true);
+  // Line 1: Nampo -> Seomyeon -> North
+  v.box(-2.4, 0.56, 1.4, 0.32, 0.1, 7.6, line1, false, true);
+
+  // --- 4. Real-position Busan landmarks ---
+
+  // [WEST] Gimhae International Airport
+  v.box(-13.6, 0.53, -3.6, 2.0, 0.12, 6.2, runwayMat, false, true);
+  v.building(-12.2, -1.6, 2.0, 1.8, 2.4, 0xeef3f7, 0x457b9d);
+  v.building(-14.8, -0.8, 1.0, 3.6, 1.0, 0xdfe7ee, 0xe85d75); // Control tower
+  const plane = new THREE.Group();
+  const pWhite = getPixelMaterial('solidPixel', { color: 0xffffff });
+  const pBlue = getPixelMaterial('solidPixel', { color: 0x3f88c5 });
+  plane.add(new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 2.5), pWhite));
+  const pWing = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.16, 0.7), pBlue);
+  plane.add(pWing);
+  const pTail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.85, 0.55), pBlue);
+  pTail.position.set(0, 0.5, -1.05);
+  plane.add(pTail);
+  plane.position.set(-13.6, 1.3, -3.8);
+  group.add(plane);
+  animatedObjects.push((_dt, t) => {
+    const p = (t * 0.18) % 1;
+    plane.position.y = 1.45 + Math.sin(p * Math.PI) * 3.0;
+    plane.position.z = 8.4 + p * -11.5;
+    plane.position.x = -14.2 + p * 0.8;
   });
+
+  // [CENTER] Seomyeon hub (Hotel, Underground Mall, Pork Soup, 83 BBQ)
+  v.building(-2.8, -3.4, 2.2, 4.4, 2.0, 0x6c7b95, 0x9b72cf); // Hotel
+  v.building(-3.1, -1.2, 2.2, 2.2, 1.8, 0xe9eef2, 0x5ad1a0); // Seomyeon Underground
+  v.building(-0.9, -3.3, 1.9, 1.7, 1.7, 0xfff1d6, 0xf7b267); // Songjeong 3-dae Pork Soup
+  const steamMat = getPixelMaterial('solidPixel', { color: 0xffffff, transparent: true, opacity: 0.72 });
+  const steam = v.box(-0.9, 2.6, -3.3, 0.45, 0.45, 0.45, steamMat, false, false);
+  animatedObjects.push((_dt, t) => {
+    steam.position.y = 2.6 + ((t * 1.0) % 1.6);
+  });
+  v.building(0.3, -1.4, 1.8, 1.8, 1.6, 0x4a2c2a, 0xef5b5b); // 83 BBQ
+  v.box(0.3, 2.8, -0.58, 1.3, 0.4, 0.12, getPixelMaterial('solidPixel', { color: 0xffd166, emissive: 0xff9f1c, emissiveIntensity: 1.0 }), false, false);
+
+  // [SOUTHEAST] Gwangalli Beach & iconic Gwangan Bridge spanning Suyeong Bay!
+  const bridgeMat = getPixelMaterial('solidPixel', { color: 0xdce6f2, emissive: 0x3b82f6, emissiveIntensity: 0.42 });
+  const bridgeGlow = getPixelMaterial('solidPixel', { color: 0x7ae8ff, emissive: 0x38bdf8, emissiveIntensity: 0.95 });
+  v.box(6.6, 1.45, 2.4, 6.8, 0.36, 0.85, bridgeMat);
+  for (const tx of [4.6, 8.6]) {
+    v.box(tx, 2.25, 2.0, 0.42, 3.6, 0.42, bridgeMat);
+    v.box(tx, 2.25, 2.8, 0.42, 3.6, 0.42, bridgeMat);
+    v.box(tx, 3.85, 2.4, 0.45, 0.34, 1.1, bridgeGlow, false, false);
+  }
+  for (let i = 0; i < 7; i++) {
+    const lx = 5.0 + i * 0.54;
+    const ly = 3.55 - Math.sin((i / 6) * Math.PI) * 1.4;
+    v.box(lx, ly, 2.0, 0.2, 0.2, 0.2, bridgeGlow, false, false);
+  }
+  // Parasols on Gwangalli beach
+  v.box(3.8, 0.9, 0.5, 0.14, 0.8, 0.14, getPixelMaterial('wood'));
+  v.box(3.8, 1.35, 0.5, 1.1, 0.25, 1.1, getPixelMaterial('solidPixel', { color: 0xff6b6b }));
+  v.box(5.9, 0.9, 0.6, 0.14, 0.8, 0.14, getPixelMaterial('wood'));
+  v.box(5.9, 1.35, 0.6, 1.1, 0.25, 1.1, getPixelMaterial('solidPixel', { color: 0x4cc9f0 }));
+
+  // [EAST] Haeundae LCT (X the SKY + Starbucks + Club D Oasis)
+  const towerMat = getPixelMaterial('glass', { emissive: 0x3b82f6, emissiveIntensity: 0.28 });
+  v.box(9.4, 4.6, -1.6, 1.8, 8.2, 1.8, towerMat);
+  v.box(9.4, 8.9, -1.6, 2.1, 0.55, 2.1, getPixelMaterial('solidPixel', { color: 0xf4a261, emissive: 0xf4a261, emissiveIntensity: 0.65 }));
+  v.box(9.4, 7.6, -0.68, 1.6, 0.38, 0.14, getPixelMaterial('solidPixel', { color: 0x00704a, emissive: 0x009966, emissiveIntensity: 0.65 }));
+  v.box(9.9, 0.53, 0.4, 2.0, 0.12, 1.6, getPixelMaterial('wood'), false, true); // Starbucks terrace deck
+  v.box(11.1, 0.56, 0.3, 1.8, 0.18, 1.4, waterMat, false, true); // Club D Oasis pool
+
+  // [EAST COAST] Blueline Park Sky Capsule (Mipo -> Cheongsapo / Slam Dunk crossing)
+  const railMat = getPixelMaterial('solidPixel', { color: 0x5c6773 });
+  v.box(12.4, 1.8, -1.8, 3.8, 0.28, 0.72, railMat);
+  v.box(11.2, 1.15, -1.5, 0.3, 1.4, 0.3, railMat);
+  v.box(13.6, 1.15, -2.1, 0.3, 1.4, 0.3, railMat);
+  const podA = v.box(11.6, 2.35, -1.8, 0.95, 0.75, 0.75, getPixelMaterial('solidPixel', { color: 0xff595e }));
+  const podB = v.box(13.2, 2.35, -1.8, 0.95, 0.75, 0.75, getPixelMaterial('solidPixel', { color: 0xffca3a }));
+  animatedObjects.push((_dt, t) => {
+    podA.position.x = 12.4 + Math.sin(t * 0.65) * 1.4;
+    podB.position.x = 12.4 + Math.sin(t * 0.65 + Math.PI) * 1.4;
+  });
+  // Slam Dunk railroad crossing marker
+  v.box(14.1, 1.25, -2.6, 0.16, 1.6, 0.16, getPixelMaterial('solidPixel', { color: 0xffca3a }));
+  v.box(14.1, 1.75, -2.6, 1.0, 0.16, 0.16, getPixelMaterial('solidPixel', { color: 0x222222 }));
+
+  // [NORTHEAST / GIJANG] Skyline Luge, Brick Campus, Lotte World Castle
+  v.box(13.6, 0.95, -7.2, 3.4, 0.9, 2.8, grassMats);
+  v.box(13.6, 0.56, -6.2, 2.0, 0.12, 1.8, getPixelMaterial('solidPixel', { color: 0x4ecdc4 }), false, true);
+  v.building(14.2, -4.6, 1.6, 1.6, 1.6, 0xffd166, 0xef476f, 0.5, false); // Brick Campus
+  v.building(16.0, -6.4, 2.6, 2.4, 2.2, 0xfdf0d5, 0xff70a6); // Lotte World Castle
+  v.box(16.0, 3.8, -6.4, 0.9, 2.0, 0.9, getPixelMaterial('solidPixel', { color: 0x5aa9e6 }));
+
+  // [SOUTHWEST] Gamcheon Culture Village terraced pastel houses
+  v.box(-6.8, 1.0, 4.4, 4.4, 1.0, 3.8, stoneMat);
+  const gColors = [0xff9f1c, 0x56cfe1, 0xff70a6, 0xffe066, 0x9b72cf, 0x72efdd];
+  for (let i = 0; i < 6; i++) {
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    v.building(-8.1 + col * 1.35, 3.4 + row * 1.35, 1.15, row === 0 ? 1.8 : 1.2, 1.1, gColors[i], 0x3b82f6, 1.5, false);
+  }
+
+  // [SOUTHWEST COAST] Songdo Marine Cable Car & wooden boarding pier
+  v.box(-5.2, 0.52, 7.6, 2.8, 0.16, 1.8, getPixelMaterial('wood'), false, true);
+  const steelMat = getPixelMaterial('solidPixel', { color: 0xe2e8f0 });
+  v.box(-6.9, 2.1, 7.8, 0.42, 3.3, 0.42, steelMat);
+  v.box(-3.6, 2.1, 7.8, 0.42, 3.3, 0.42, steelMat);
+  v.box(-5.25, 3.55, 7.8, 3.6, 0.12, 0.12, steelMat, false, false);
+  const gondola = new THREE.Group();
+  const gBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.75, 0.72, 0.72),
+    getPixelMaterial('glass', { emissive: 0x00b4d8, emissiveIntensity: 0.4 })
+  );
+  gBody.position.y = -0.58;
+  gondola.add(gBody);
+  gondola.position.set(-5.25, 3.55, 7.8);
+  group.add(gondola);
+  animatedObjects.push((_dt, t) => {
+    gondola.position.x = -5.25 + Math.sin(t * 0.75) * 1.25;
+  });
+
+  // [NAMPO & YEONGDO] Yeongdo Bridge, Nampo arch, ARTE MUSEUM, Huinnyeoul
+  v.building(-3.2, 4.4, 2.0, 2.2, 1.6, 0x3b3556, 0xf15bb5); // Nampo Underground
+  v.box(-1.6, 0.65, 5.7, 1.1, 0.24, 1.4, bridgeMat); // Yeongdo Bridge
+  v.building(0.1, 6.9, 2.2, 2.0, 2.0, 0x24193a, 0x9d4edd, 0.5, false); // ARTE MUSEUM
+  v.box(0.1, 1.6, 7.92, 1.4, 0.8, 0.08, getPixelMaterial('solidPixel', { color: 0xc77dff, emissive: 0x9d4edd, emissiveIntensity: 0.9 }), false, false);
+  v.building(-1.4, 9.2, 1.4, 1.4, 1.2, 0xffffff, 0x0096c7); // Huinnyeoul Village
+  v.building(-0.2, 9.3, 1.0, 1.1, 1.0, 0xf8f9fa, 0x48cae4);
+
+  // Scattered scenic trees & streetlamps
+  const trees: [number, number][] = [
+    [-7.5, -7.8], [-3.2, -8.5], [-0.4, -7.2], [2.4, -5.0],
+    [6.6, -5.6], [10.4, -5.2], [12.0, -7.6], [-8.8, -0.5]
+  ];
+  for (const [tx, tz] of trees) v.tree(tx, 0.5, tz, 1.4);
+
+  v.lamp(-1.8, 0.5, -1.0);
+  v.lamp(3.8, 0.5, -0.1);
+  v.lamp(6.4, 0.5, -0.1);
+  v.lamp(8.4, 0.5, -0.2);
+  v.lamp(-2.2, 0.5, 5.0);
+
+  // --- 5. Dynamic per-day route group (path stones + beacons + beam) ---
+  const routeGroup = new THREE.Group();
+  group.add(routeGroup);
+
+  let beaconMeshes: THREE.Mesh[] = [];
+  let beamMeshes: THREE.Mesh[] = [];
+
+  const clearRouteGroup = () => {
+    const geos = new Set<THREE.BufferGeometry>();
+    routeGroup.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        geos.add(obj.geometry);
+        if (obj.material instanceof THREE.MeshBasicMaterial) {
+          obj.material.dispose();
+        }
+      }
+    });
+    geos.forEach((g) => g.dispose());
+    while (routeGroup.children.length > 0) {
+      routeGroup.remove(routeGroup.children[0]);
+    }
+    beaconMeshes = [];
+    beamMeshes = [];
+  };
 
   const setActiveStop = (stopIndex: number) => {
     beaconMeshes.forEach((m, i) => {
-      const scale = i === stopIndex ? 1.25 : 0.95;
-      m.scale.set(scale, 1, scale);
+      const s = i === stopIndex ? 1.25 : 0.92;
+      m.scale.set(s, 1, s);
     });
     beamMeshes.forEach((b, i) => {
       b.visible = i === stopIndex;
     });
   };
 
+  const setDayRoute = (day: DayItinerary, activeStopIndex: number) => {
+    clearRouteGroup();
+
+    const stepMat = getPixelMaterial('solidPixel', {
+      color: 0xffe066,
+      emissive: 0xffb703,
+      emissiveIntensity: 0.45
+    });
+    const stepGeo = new THREE.BoxGeometry(0.32, 0.1, 0.32);
+
+    for (let i = 0; i < day.stops.length - 1; i++) {
+      const a = day.stops[i].position;
+      const b = day.stops[i + 1].position;
+      const dist = Math.hypot(b[0] - a[0], b[2] - a[2]);
+      const count = Math.max(3, Math.min(12, Math.floor(dist * 1.15)));
+      for (let s = 1; s < count; s++) {
+        const t = s / count;
+        const m = new THREE.Mesh(stepGeo, stepMat);
+        m.position.set(
+          a[0] + (b[0] - a[0]) * t,
+          Math.max(a[1], b[1]) - 0.36 + (dist > 7 ? Math.sin(t * Math.PI) * 1.6 : 0),
+          a[2] + (b[2] - a[2]) * t
+        );
+        routeGroup.add(m);
+      }
+    }
+
+    day.stops.forEach((stop, index) => {
+      const colorHex = parseInt(stop.badgeColor.replace('#', ''), 16) || 0x4cc9f0;
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.92
+      });
+      const ring = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.14, 1.3), ringMat);
+      ring.position.set(stop.position[0], stop.position[1] - 0.42, stop.position[2]);
+      ring.userData = { kind: 'stop', stopIndex: index };
+      routeGroup.add(ring);
+      beaconMeshes.push(ring);
+
+      const beamMat = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.3
+      });
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.4, 7.2, 0.4), beamMat);
+      beam.position.set(stop.position[0], stop.position[1] + 3.4, stop.position[2]);
+      beam.visible = false;
+      routeGroup.add(beam);
+      beamMeshes.push(beam);
+    });
+
+    setActiveStop(activeStopIndex);
+  };
+
   const dispose = () => {
-    const geometries = new Set<THREE.BufferGeometry>();
+    clearRouteGroup();
+    const geos = new Set<THREE.BufferGeometry>();
     group.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
-        geometries.add(obj.geometry);
-        // Dispose per-stop MeshBasicMaterial beacons/beams created inside buildIsland
+        geos.add(obj.geometry);
         if (obj.material instanceof THREE.MeshBasicMaterial) {
           obj.material.dispose();
         }
       }
     });
-    geometries.forEach((geo) => geo.dispose());
+    geos.forEach((g) => g.dispose());
   };
-
-  setActiveStop(0);
 
   return {
     group,
-    beaconMeshes,
+    get beaconMeshes() {
+      return beaconMeshes;
+    },
+    setDayRoute,
     setActiveStop,
     dispose,
     update: (dt: number, elapsed: number, activeStopIndex: number) => {
       for (const fn of animatedObjects) fn(dt, elapsed);
       beaconMeshes.forEach((m, i) => {
-        const pulse = i === activeStopIndex ? 1.18 + Math.sin(elapsed * 4.5) * 0.12 : 0.92;
+        const pulse = i === activeStopIndex ? 1.18 + Math.sin(elapsed * 4.5) * 0.12 : 0.9;
         m.scale.set(pulse, 1, pulse);
         m.rotation.y = elapsed * (i === activeStopIndex ? 1.4 : 0.4);
       });

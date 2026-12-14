@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { DayItinerary } from '../data/itinerary';
 import { AtmosphereController } from './atmosphere';
 import { DogDuo, type DogId } from './dogs';
-import { buildIsland, type IslandHandle } from './islandBuilder';
+import { buildBusanMap, type IslandHandle } from './islandBuilder';
 
 export interface SceneCallbacks {
   onDogClick: (dogId: DogId) => void;
@@ -60,7 +60,7 @@ export class SceneManager {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.minDistance = 6;
-    this.controls.maxDistance = 44;
+    this.controls.maxDistance = 52;
     this.controls.maxPolarAngle = Math.PI * 0.47;
     this.controls.target.set(0, 1, 0);
     this.controls.addEventListener('start', () => {
@@ -79,21 +79,19 @@ export class SceneManager {
   }
 
   setDay(day: DayItinerary, initialStopIndex = 0) {
-    if (this.island) {
-      this.scene.remove(this.island.group);
-      this.island.dispose();
+    if (!this.island) {
+      this.island = buildBusanMap();
+      this.scene.add(this.island.group);
     }
-    this.island = buildIsland(day);
-    this.scene.add(this.island.group);
     this.activeStopIndex = initialStopIndex;
-    this.island.setActiveStop(initialStopIndex);
+    this.island.setDayRoute(day, initialStopIndex);
 
     const stop = day.stops[initialStopIndex];
     this.dogs.setTarget(stop.position, true);
     this.atmosphere.setPeriod(stop.period);
     this.atmosphere.setDroneShow(Boolean(stop.droneShow));
 
-    this.camGoalTarget.set(stop.position[0] * 0.55, 1.2, stop.position[2] * 0.55);
+    this.camGoalTarget.set(stop.position[0] * 0.65, 1.0, stop.position[2] * 0.65);
     this.camGoalPos.set(...day.defaultCamera);
     this.camTransitioning = true;
   }

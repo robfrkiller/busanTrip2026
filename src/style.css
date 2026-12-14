@@ -475,11 +475,26 @@ body,
   bottom: 10px;
   left: 50%;
   transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.85);
-  background: rgba(12, 16, 24, 0.55);
+  color: rgba(255, 255, 255, 0.88);
+  background: rgba(12, 16, 24, 0.68);
   padding: 4px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 2px solid #090b10;
+}
+
+.hint-sep {
+  opacity: 0.4;
+}
+
+.metro-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border: 1px solid #090b10;
 }
 
 .mc-toast {

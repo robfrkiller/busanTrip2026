@@ -254,7 +254,15 @@ export class Hud {
         </div>
       </aside>
 
-      <div class="hud-hint">拖曳旋轉 · 滾輪縮放 · 點擊狗狗或光柱互動</div>
+      <div class="hud-hint">
+        <span>N↑ 北</span>
+        <span class="hint-sep">|</span>
+        <span class="metro-dot" style="background:#ff7b00"></span>1號線
+        <span class="metro-dot" style="background:#00a86b"></span>2號線
+        <span class="metro-dot" style="background:#8338ec"></span>輕軌
+        <span class="hint-sep">|</span>
+        <span>拖曳旋轉 · 滾輪縮放 · 點擊狗狗互動</span>
+      </div>
     `;
 
     // Wire events
