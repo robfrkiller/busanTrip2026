@@ -248,25 +248,25 @@ export class DogDuo {
     this.corgi = {
       ...buildCorgi(),
       targetPos: new THREE.Vector3(),
-      baseY: 2.5,
+      baseY: 4.0,
       jumpTimer: 0,
       spinTimer: 0,
       walkPhase: 0,
-      sideOffset: new THREE.Vector3(-2.6, 0, 0.7)
+      sideOffset: new THREE.Vector3(-3.8, 0, 1.0)
     };
     this.frenchie = {
       ...buildFrenchie(),
       targetPos: new THREE.Vector3(),
-      baseY: 2.5,
+      baseY: 4.0,
       jumpTimer: 0,
       spinTimer: 0,
       walkPhase: 1.5,
-      sideOffset: new THREE.Vector3(2.6, 0, -0.7)
+      sideOffset: new THREE.Vector3(3.8, 0, -1.0)
     };
 
-    // Scale both protagonists up so they stay super clear & heroic on the gigantic 5x Busan map
-    this.corgi.root.scale.setScalar(3.15);
-    this.frenchie.root.scale.setScalar(3.15);
+    // Scale both protagonists up boldly for the huge 8x Busan world
+    this.corgi.root.scale.setScalar(4.6);
+    this.frenchie.root.scale.setScalar(4.6);
 
     // Cute overhead locator pins so both dogs are effortless to track from far away
     this.attachLocatorPin(this.corgi.root, 0xffa94d, 2.05);
@@ -293,13 +293,13 @@ export class DogDuo {
 
     // Rideable hero voxel airplane for airport-to-airport flights (KHH <-> PUS)
     this.heroPlane = this.buildHeroPlane();
-    this.heroPlane.scale.setScalar(2.4);
+    this.heroPlane.scale.setScalar(3.6);
     this.heroPlane.visible = false;
     this.group.add(this.heroPlane);
 
     // Glowing glass elevator platform for ascending/descending X the SKY tower
     this.elevatorPlatform = this.buildElevatorPlatform();
-    this.elevatorPlatform.scale.setScalar(2.3);
+    this.elevatorPlatform.scale.setScalar(3.5);
     this.elevatorPlatform.visible = false;
     this.group.add(this.elevatorPlatform);
   }
@@ -496,7 +496,7 @@ export class DogDuo {
     const rig = id === 'corgi' ? this.corgi : this.frenchie;
     const world = new THREE.Vector3();
     rig.headGroup.getWorldPosition(world);
-    world.y += 3.2;
+    world.y += 4.8;
     return world;
   }
 
@@ -518,15 +518,15 @@ export class DogDuo {
       this.updateElevatorRide(dt);
       return;
     }
-    this.updateDog(this.corgi, dt, 16.5);
-    this.updateDog(this.frenchie, dt, 15.6);
+    this.updateDog(this.corgi, dt, 25.0);
+    this.updateDog(this.frenchie, dt, 23.6);
 
     if (this.cableCarPhase === 'approach' && this.getCableCarPos) {
       const dc = Math.hypot(
         this.corgi.targetPos.x - this.corgi.root.position.x,
         this.corgi.targetPos.z - this.corgi.root.position.z
       );
-      if (dc < 1.1) {
+      if (dc < 1.8) {
         this.cableCarPhase = 'ride';
         this.triggerHappy();
         this.onRideBoard?.(this.activeRideKind);
@@ -538,7 +538,7 @@ export class DogDuo {
         this.corgi.targetPos.x - this.corgi.root.position.x,
         this.corgi.targetPos.z - this.corgi.root.position.z
       );
-      if (dc < 1.0) {
+      if (dc < 1.6) {
         this.elevatorPhase = 'ride';
         this.elevatorProgress = 0;
         this.elevatorPlatform.visible = true;
@@ -556,13 +556,13 @@ export class DogDuo {
     const k = Math.min(1, dt * 8.5);
 
     // Smoothly hop onto the moving gondola without teleport snapping
-    this.corgi.root.position.x = THREE.MathUtils.lerp(this.corgi.root.position.x, p.x - 1.85, k);
+    this.corgi.root.position.x = THREE.MathUtils.lerp(this.corgi.root.position.x, p.x - 2.6, k);
     this.corgi.root.position.y = THREE.MathUtils.lerp(this.corgi.root.position.y, p.y, k);
-    this.corgi.root.position.z = THREE.MathUtils.lerp(this.corgi.root.position.z, p.z + 0.35, k);
+    this.corgi.root.position.z = THREE.MathUtils.lerp(this.corgi.root.position.z, p.z + 0.5, k);
 
-    this.frenchie.root.position.x = THREE.MathUtils.lerp(this.frenchie.root.position.x, p.x + 1.85, k);
+    this.frenchie.root.position.x = THREE.MathUtils.lerp(this.frenchie.root.position.x, p.x + 2.6, k);
     this.frenchie.root.position.y = THREE.MathUtils.lerp(this.frenchie.root.position.y, p.y, k);
-    this.frenchie.root.position.z = THREE.MathUtils.lerp(this.frenchie.root.position.z, p.z - 0.35, k);
+    this.frenchie.root.position.z = THREE.MathUtils.lerp(this.frenchie.root.position.z, p.z - 0.5, k);
 
     this.corgi.bodyGroup.position.y = happyHopA;
     this.frenchie.bodyGroup.position.y = happyHopB;
@@ -596,8 +596,8 @@ export class DogDuo {
     const z = THREE.MathUtils.lerp(this.elevatorStart.z, this.elevatorEnd.z, ease);
 
     this.elevatorPlatform.position.set(x, y, z);
-    this.corgi.root.position.set(x - 1.9, y, z);
-    this.frenchie.root.position.set(x + 1.9, y, z);
+    this.corgi.root.position.set(x - 2.9, y, z);
+    this.frenchie.root.position.set(x + 2.9, y, z);
     this.corgi.root.rotation.set(0, 0, 0);
     this.frenchie.root.rotation.set(0, 0, 0);
     this.corgi.baseY = y;
@@ -636,8 +636,8 @@ export class DogDuo {
 
     const px = THREE.MathUtils.lerp(this.flightStart.x, this.flightEnd.x, ease);
     const pz = THREE.MathUtils.lerp(this.flightStart.z, this.flightEnd.z, ease);
-    const arcHeight = Math.sin(ease * Math.PI) * 28.0;
-    const py = THREE.MathUtils.lerp(this.flightStart.y, this.flightEnd.y, ease) + arcHeight + 1.8;
+    const arcHeight = Math.sin(ease * Math.PI) * 44.0;
+    const py = THREE.MathUtils.lerp(this.flightStart.y, this.flightEnd.y, ease) + arcHeight + 2.8;
 
     this.flightDir.subVectors(this.flightEnd, this.flightStart);
     const yaw = Math.atan2(this.flightDir.x, this.flightDir.z);
@@ -650,12 +650,12 @@ export class DogDuo {
     const forward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
 
-    this.corgi.root.position.copy(this.heroPlane.position).addScaledVector(right, -1.9).addScaledVector(forward, 0.85);
-    this.corgi.root.position.y += 1.25;
+    this.corgi.root.position.copy(this.heroPlane.position).addScaledVector(right, -2.8).addScaledVector(forward, 1.3);
+    this.corgi.root.position.y += 1.9;
     this.corgi.root.rotation.set(0, yaw, 0);
 
-    this.frenchie.root.position.copy(this.heroPlane.position).addScaledVector(right, 1.9).addScaledVector(forward, -0.85);
-    this.frenchie.root.position.y += 1.25;
+    this.frenchie.root.position.copy(this.heroPlane.position).addScaledVector(right, 2.8).addScaledVector(forward, -1.3);
+    this.frenchie.root.position.y += 1.9;
     this.frenchie.root.rotation.set(0, yaw, 0);
 
     if (this.corgi.tail) this.corgi.tail.rotation.y = Math.sin(this.elapsed * 20) * 0.5;

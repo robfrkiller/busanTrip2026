@@ -4,7 +4,7 @@ import { populateExtraBusanDetails } from './busanDetails';
 import { populateUltraBusanDetails } from './busanUltraDetails';
 import { getGrassBlockMaterials, getPixelMaterial } from './textures';
 
-export const MAP_SCALE = 5.0;
+export const MAP_SCALE = 8.0;
 
 export interface IslandHandle {
   group: THREE.Group;

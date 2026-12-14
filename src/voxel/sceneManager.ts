@@ -56,10 +56,10 @@ export class SceneManager {
     this.camera = new THREE.PerspectiveCamera(
       42,
       container.clientWidth / Math.max(1, container.clientHeight),
-      0.5,
-      620
+      0.8,
+      980
     );
-    this.camera.position.set(55, 42, 65);
+    this.camera.position.set(88, 66, 104);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -73,8 +73,8 @@ export class SceneManager {
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
-    this.controls.minDistance = 12;
-    this.controls.maxDistance = 260;
+    this.controls.minDistance = 18;
+    this.controls.maxDistance = 420;
     this.controls.maxPolarAngle = Math.PI * 0.47;
     this.controls.target.set(0, 1, 0);
     this.controls.addEventListener('start', () => {
@@ -109,8 +109,8 @@ export class SceneManager {
   }
 
   private applyTopDownCamera() {
-    this.camGoalTarget.set(1.5 * MAP_SCALE, 2.5, 0.8 * MAP_SCALE);
-    this.camGoalPos.set(1.5 * MAP_SCALE, 198, 0.8 * MAP_SCALE + 7.0);
+    this.camGoalTarget.set(1.5 * MAP_SCALE, 4.0, 0.8 * MAP_SCALE);
+    this.camGoalPos.set(1.5 * MAP_SCALE, 315, 0.8 * MAP_SCALE + 11.0);
     this.camTransitioning = true;
   }
 
@@ -274,7 +274,7 @@ export class SceneManager {
     this.panRight.crossVectors(this.panForward, THREE.Object3D.DEFAULT_UP).normalize();
 
     const dist = this.camera.position.distanceTo(this.controls.target);
-    const speed = Math.max(20, Math.min(125, dist * 0.95));
+    const speed = Math.max(30, Math.min(195, dist * 0.95));
 
     this.panMove
       .set(0, 0, 0)
