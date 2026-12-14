@@ -282,6 +282,8 @@ body,
 }
 
 .timeline-item {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   text-align: left;
   background: var(--mc-bg-deep);
@@ -293,6 +295,47 @@ body,
   gap: 9px;
   cursor: pointer;
   font-family: var(--font-pixel);
+}
+
+.tour-countdown-sec {
+  display: inline-block;
+  font-size: 10px;
+  background: #2f5e3b;
+  color: #ffe066;
+  padding: 1px 5px;
+  border: 1px solid #090b10;
+  margin-left: auto;
+}
+
+.tour-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.tour-progress-track.info-progress {
+  position: relative;
+  margin-top: 6px;
+  height: 5px;
+  border: 1px solid #090b10;
+}
+
+.tour-progress-fill {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #5cd675 0%, #ffd166 100%);
+  animation-name: tour-countdown-bar;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes tour-countdown-bar {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
 }
 
 .timeline-item:hover {

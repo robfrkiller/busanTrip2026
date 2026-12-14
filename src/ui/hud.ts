@@ -45,6 +45,9 @@ export class Hud {
   private frenchieBubble: HTMLElement;
   private toastEl: HTMLElement;
   private toastTimer = 0;
+  private countdownTimer: number | null = null;
+  private tourDeadline = 0;
+  private tourDurationMs = 4600;
 
   private mobileTimelineOpen = false;
   private mobileInfoOpen = window.innerWidth > 900;
@@ -54,6 +57,8 @@ export class Hud {
     dayIndex: number;
     stopIndex: number;
     tourPlaying: boolean;
+    tourDurationMs: number;
+    tourKey: number;
     soundEnabled: boolean;
     topDownMode: boolean;
     realMapMode: boolean;
@@ -72,6 +77,8 @@ export class Hud {
       dayIndex: 0,
       stopIndex: 0,
       tourPlaying: false,
+      tourDurationMs: 4600,
+      tourKey: 0,
       soundEnabled: false,
       topDownMode: false,
       realMapMode: false,
@@ -94,8 +101,34 @@ export class Hud {
   }
 
   updateState(partial: Partial<typeof this.state>) {
+    const prevKey = this.state.tourKey;
+    const prevPlaying = this.state.tourPlaying;
     Object.assign(this.state, partial);
+    if (this.state.tourPlaying && (!prevPlaying || this.state.tourKey !== prevKey)) {
+      this.tourDurationMs = this.state.tourDurationMs;
+      this.tourDeadline = performance.now() + this.tourDurationMs;
+    }
+    this.syncCountdownTimer();
     this.render();
+    this.updateCountdownText();
+  }
+
+  private syncCountdownTimer() {
+    if (this.state.tourPlaying && this.countdownTimer === null) {
+      this.countdownTimer = window.setInterval(() => this.updateCountdownText(), 200);
+    } else if (!this.state.tourPlaying && this.countdownTimer !== null) {
+      window.clearInterval(this.countdownTimer);
+      this.countdownTimer = null;
+    }
+  }
+
+  private updateCountdownText() {
+    if (!this.state.tourPlaying) return;
+    const remainSec = Math.max(1, Math.ceil((this.tourDeadline - performance.now()) / 1000));
+    const label = `⏳ ${remainSec}s`;
+    this.root.querySelectorAll<HTMLElement>('.tour-countdown-sec').forEach((el) => {
+      el.textContent = label;
+    });
   }
 
   updateBubbles(
@@ -178,9 +211,15 @@ export class Hud {
             <div class="timeline-time-row">
               <span class="timeline-time">${pm.icon} ${escapeHtml(s.timeLabel)}</span>
               ${s.isSuggestedTime ? '<span class="tag-suggested">建議時間</span>' : ''}
+              ${active && this.state.tourPlaying ? '<span class="tour-countdown-sec">⏳ 5s</span>' : ''}
             </div>
             <div class="timeline-name">${s.icon} ${escapeHtml(s.name)}</div>
           </div>
+          ${
+            active && this.state.tourPlaying
+              ? `<div class="tour-progress-track"><div class="tour-progress-fill" style="animation-duration:${this.state.tourDurationMs}ms"></div></div>`
+              : ''
+          }
         </button>`;
       })
       .join('');
@@ -256,9 +295,18 @@ export class Hud {
       <aside class="hud-info mc-panel ${this.mobileInfoOpen ? 'mobile-open' : ''}">
         <div class="panel-header">
           <div>
-          <div class="stop-period">${pMeta.icon} ${pMeta.label} · ${escapeHtml(stop.timeLabel)} ${stop.isSuggestedTime ? '<span class="tag-suggested">建議時間</span>' : ''}</div>
+          <div class="stop-period">
+            ${pMeta.icon} ${pMeta.label} · ${escapeHtml(stop.timeLabel)}
+            ${stop.isSuggestedTime ? '<span class="tag-suggested">建議時間</span>' : ''}
+            ${this.state.tourPlaying ? '<span class="tour-countdown-sec">⏳ 5s</span>' : ''}
+          </div>
           <div class="stop-title">${stop.icon} ${escapeHtml(stop.name)}</div>
           <div class="stop-kr">${escapeHtml(stop.koreanName)}</div>
+          ${
+            this.state.tourPlaying
+              ? `<div class="tour-progress-track info-progress"><div class="tour-progress-fill" style="animation-duration:${this.state.tourDurationMs}ms"></div></div>`
+              : ''
+          }
           </div>
           <div class="info-head-actions">
             <button class="mc-btn stop-step-btn" id="btn-prev-stop" title="上一站">◀</button>

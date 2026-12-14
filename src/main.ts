@@ -13,9 +13,11 @@ const hudRoot = document.getElementById('hud-root')!;
 
 const sfx = new SoundEngine();
 
+const TOUR_INTERVAL_MS = 4600;
 let dayIndex = 0;
 let stopIndex = 0;
 let tourPlaying = false;
+let tourKey = 0;
 let topDownMode = false;
 let realMapMode = false;
 let tourTimer: number | null = null;
@@ -66,7 +68,7 @@ const hud = new Hud(hudRoot, bubbleLayer, ITINERARY, {
     } else {
       startTour();
     }
-    hud.updateState({ tourPlaying });
+    hud.updateState({ tourPlaying, tourDurationMs: TOUR_INTERVAL_MS, tourKey });
   },
   onToggleSound: () => {
     const enabled = sfx.toggle();
@@ -146,6 +148,8 @@ function selectStop(idx: number, userInitiated: boolean) {
     dayIndex,
     stopIndex,
     tourPlaying,
+    tourDurationMs: TOUR_INTERVAL_MS,
+    tourKey: ++tourKey,
     bubbleTextCorgi: stop.corgiLine,
     bubbleTextFrenchie: stop.frenchieLine,
     activeBubbleDog
@@ -166,13 +170,14 @@ function handleDogInteraction(dogId: DogId) {
 
 function startTour() {
   tourPlaying = true;
+  tourKey++;
   sfx.click();
   if (tourTimer !== null) window.clearInterval(tourTimer);
   tourTimer = window.setInterval(() => {
     const day = ITINERARY[dayIndex];
     const next = (stopIndex + 1) % day.stops.length;
     selectStop(next, false);
-  }, 4600);
+  }, TOUR_INTERVAL_MS);
 }
 
 function stopTour() {
