@@ -30,6 +30,7 @@ export interface DetailContext {
 
 export interface DetailResult {
   ferrisPod: THREE.Object3D;
+  lugeCart: THREE.Object3D;
 }
 
 /**
@@ -298,5 +299,5 @@ export function populateExtraBusanDetails(ctx: DetailContext): DetailResult {
     box(fx + 0.24, 0.59, fz + 0.18, 0.14, 0.16, 0.14, getPixelMaterial('solidPixel', { color: 0x52b788 }), false, false);
   });
 
-  return { ferrisPod: firstFerrisPod };
+  return { ferrisPod: firstFerrisPod, lugeCart: lugeCartA };
 }

@@ -165,6 +165,8 @@ sceneManager = new SceneManager(container, {
       sfx.cableCar();
     } else if (ride === 'capsule') {
       sfx.arrive();
+    } else if (ride === 'luge') {
+      sfx.dogHappy();
     } else {
       sfx.droneChime();
     }
@@ -202,7 +204,11 @@ function selectStop(idx: number, userInitiated: boolean) {
     sfx.droneChime();
   } else if (!topDownMode && !realMapMode && prevStop && isSkyStop(prevStop.id) !== isSkyStop(stop.id)) {
     sfx.click();
-  } else if (!topDownMode && !realMapMode && (stop.id === 'd4-songdo' || stop.id === 'd3-lotte' || stop.id === 'd3-capsule')) {
+  } else if (
+    !topDownMode &&
+    !realMapMode &&
+    (stop.id === 'd4-songdo' || stop.id === 'd3-lotte' || stop.id === 'd3-capsule' || stop.id === 'd3-luge')
+  ) {
     sfx.click();
   } else if (stop.id === 'd4-songdo') {
     sfx.cableCar();

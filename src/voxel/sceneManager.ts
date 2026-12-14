@@ -10,7 +10,7 @@ export interface SceneCallbacks {
   onStopBeaconClick: (stopIndex: number) => void;
   onElevatorStart?: (goingUp: boolean) => void;
   onElevatorArrive?: () => void;
-  onRideBoard?: (ride: 'cableCar' | 'ferris' | 'capsule') => void;
+  onRideBoard?: (ride: 'cableCar' | 'ferris' | 'capsule' | 'luge') => void;
   onFrame: () => void;
 }
 
@@ -132,6 +132,9 @@ export class SceneManager {
       } else if (stop.id === 'd3-capsule' && this.island) {
         const islandRef = this.island;
         this.dogs.startCableCarRide(worldPos, () => islandRef.getSkyCapsulePodWorldPos(), true, 'capsule');
+      } else if (stop.id === 'd3-luge' && this.island) {
+        const islandRef = this.island;
+        this.dogs.startCableCarRide(worldPos, () => islandRef.getLugeCartWorldPos(), true, 'luge');
       }
       this.camGoalTarget.set(worldPos[0], worldPos[1] + 3.2, worldPos[2] - 2.0);
       this.camGoalPos.set(
@@ -211,6 +214,10 @@ export class SceneManager {
       // Walk to Mipo station first, then hop on the moving coastal Sky Capsule!
       const islandRef = this.island;
       this.dogs.startCableCarRide(worldPos, () => islandRef.getSkyCapsulePodWorldPos(), false, 'capsule');
+    } else if (!this.topDownMode && stop.id === 'd3-luge' && this.island) {
+      // Walk to the Skyline Luge hill first, then zoom down the luge slide happily!
+      const islandRef = this.island;
+      this.dogs.startCableCarRide(worldPos, () => islandRef.getLugeCartWorldPos(), false, 'luge');
     } else if (!this.topDownMode && !prevOnSky && nextOnSky) {
       const { bottom, top } = this.getSkyTowerShaft();
       this.dogs.startElevatorTo(bottom, top, true);

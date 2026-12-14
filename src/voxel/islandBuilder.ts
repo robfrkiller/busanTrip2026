@@ -12,6 +12,7 @@ export interface IslandHandle {
   getSongdoGondolaWorldPos: () => THREE.Vector3;
   getLotteFerrisPodWorldPos: () => THREE.Vector3;
   getSkyCapsulePodWorldPos: () => THREE.Vector3;
+  getLugeCartWorldPos: () => THREE.Vector3;
   setDayRoute: (day: DayItinerary, activeStopIndex: number) => void;
   setActiveStop: (stopIndex: number) => void;
   setTopDownMode: (enabled: boolean) => void;
@@ -613,6 +614,14 @@ export function buildBusanMap(): IslandHandle {
     return world;
   };
 
+  const getLugeCartWorldPos = () => {
+    const world = new THREE.Vector3();
+    extraDetails.lugeCart.getWorldPosition(world);
+    // Sit right on top of the zooming red Skyline Luge cart!
+    world.y += 0.14 * MAP_SCALE;
+    return world;
+  };
+
   return {
     group,
     get beaconMeshes() {
@@ -621,6 +630,7 @@ export function buildBusanMap(): IslandHandle {
     getSongdoGondolaWorldPos,
     getLotteFerrisPodWorldPos,
     getSkyCapsulePodWorldPos,
+    getLugeCartWorldPos,
     setDayRoute,
     setActiveStop,
     setTopDownMode,
