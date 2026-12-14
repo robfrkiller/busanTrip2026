@@ -19,26 +19,26 @@ function mulberry32(seed: number) {
  */
 const STOP_CLEAR_ZONES: [number, number, number][] = [
   [-14.2, 8.8, 2.2],  // KHH
-  [-13.2, -1.6, 2.2], // PUS
+  [-12.6, 0.4, 2.4],  // PUS
   [-2.4, -2.6, 1.9],  // Hotel
-  [-0.6, -1.5, 1.8],  // 83 BBQ
+  [0.6, 0.1, 2.0],    // 83 BBQ
   [-2.1, -1.6, 1.8],  // Seomyeon
   [-0.9, -2.5, 1.6],  // Pork soup
   [4.8, 0.2, 1.9],    // Gwangalli
   [5.6, 0.5, 1.8],    // Drone show
-  [9.4, -0.8, 1.9],   // X the SKY
-  [9.9, 0.4, 1.6],    // Starbucks
+  [9.2, 0.6, 2.0],    // X the SKY
+  [10.2, 0.8, 1.8],   // Starbucks
   [10.8, 0.6, 1.6],   // Club D Oasis
   [11.2, -1.2, 1.5],  // Capsule
   [13.5, -2.5, 1.6],  // Slam dunk
   [13.6, -6.8, 1.8],  // Luge
-  [13.8, -5.0, 1.6],  // Brick
-  [15.4, -6.0, 1.9],  // Lotte
+  [14.2, -3.2, 1.8],  // Brick
+  [15.8, -4.1, 2.0],  // Lotte
   [-6.4, 4.6, 2.0],   // Gamcheon
   [-5.2, 7.6, 1.8],   // Songdo
-  [-2.8, 5.1, 1.6],   // Nampo
-  [-0.4, 6.8, 1.6],   // ARTE
-  [-1.5, 9.0, 1.6]    // Huinnyeoul
+  [-3.0, 5.8, 1.8],   // Nampo
+  [0.1, 8.6, 1.9],    // ARTE
+  [-1.6, 10.2, 1.8]   // Huinnyeoul
 ];
 
 function isClearOfStops(x: number, z: number, extraPad = 0): boolean {

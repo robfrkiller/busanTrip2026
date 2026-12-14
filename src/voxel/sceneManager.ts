@@ -152,11 +152,12 @@ export class SceneManager {
     if (this.topDownMode) {
       this.applyTopDownCamera();
     } else {
-      this.camGoalTarget.set(worldPos[0], worldPos[1] + 1.0, worldPos[2]);
+      // Frame the dogs cleanly in the foreground with the 3D landmark rising behind them
+      this.camGoalTarget.set(worldPos[0], worldPos[1] + 1.15, worldPos[2] - 0.6);
       this.camGoalPos.set(
-        worldPos[0] + stop.cameraOffset[0] * 1.05,
-        worldPos[1] + stop.cameraOffset[1] * 0.98,
-        worldPos[2] + stop.cameraOffset[2] * 1.08
+        worldPos[0] + stop.cameraOffset[0] * 0.72,
+        worldPos[1] + stop.cameraOffset[1] * 0.92,
+        worldPos[2] + Math.max(9.5, stop.cameraOffset[2] * 1.08)
       );
       this.camTransitioning = true;
     }
