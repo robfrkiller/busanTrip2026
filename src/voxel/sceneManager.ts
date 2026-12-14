@@ -8,6 +8,8 @@ import { buildBusanMap, MAP_SCALE, type IslandHandle } from './islandBuilder';
 export interface SceneCallbacks {
   onDogClick: (dogId: DogId) => void;
   onStopBeaconClick: (stopIndex: number) => void;
+  onElevatorStart?: (goingUp: boolean) => void;
+  onElevatorArrive?: () => void;
   onFrame: () => void;
 }
 
@@ -81,6 +83,8 @@ export class SceneManager {
 
     this.atmosphere = new AtmosphereController(this.scene);
     this.dogs = new DogDuo();
+    this.dogs.onElevatorStart = (goingUp) => this.callbacks.onElevatorStart?.(goingUp);
+    this.dogs.onElevatorArrive = () => this.callbacks.onElevatorArrive?.();
     this.scene.add(this.dogs.group);
 
     this.renderer.domElement.addEventListener('pointerdown', this.handlePointerDown);

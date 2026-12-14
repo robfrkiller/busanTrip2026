@@ -154,6 +154,12 @@ sceneManager = new SceneManager(container, {
   onStopBeaconClick: (idx) => {
     selectStop(idx, true);
   },
+  onElevatorStart: (goingUp) => {
+    sfx.elevatorStart(goingUp);
+  },
+  onElevatorArrive: () => {
+    sfx.elevatorArrive();
+  },
   onFrame: () => {
     hud.updateBubbles(
       sceneManager.getDogScreenPosition('corgi'),
@@ -180,14 +186,13 @@ function selectStop(idx: number, userInitiated: boolean) {
   sfx.setAmbientMood(getAmbientMood(stop.id, stop.period));
 
   // Play rich contextual SFX for special Busan experiences!
+  // (Elevator start/arrival sounds are triggered directly by actual ride state callbacks.)
   if (prevStop && isFlightPair(prevStop.id, stop.id)) {
     sfx.airplaneTakeoff();
   } else if (stop.droneShow) {
     sfx.droneChime();
-  } else if (!topDownMode && !realMapMode && prevStop && !isSkyStop(prevStop.id) && isSkyStop(stop.id)) {
-    sfx.elevatorRide(true);
-  } else if (!topDownMode && !realMapMode && prevStop && isSkyStop(prevStop.id) && !isSkyStop(stop.id)) {
-    sfx.elevatorRide(false);
+  } else if (!topDownMode && !realMapMode && prevStop && isSkyStop(prevStop.id) !== isSkyStop(stop.id)) {
+    sfx.click();
   } else if (stop.id === 'd4-songdo') {
     sfx.cableCar();
   } else {

@@ -229,10 +229,13 @@ export class DogDuo {
   private elevatorPhase: 'none' | 'approach' | 'ride' = 'none';
   private elevatorProgress = 0;
   private elevatorDuration = 2.2;
+  private elevatorGoingUp = true;
   private elevatorStart = new THREE.Vector3();
   private elevatorEnd = new THREE.Vector3();
   private elevatorAfterTarget = new THREE.Vector3();
   private elevatorAfterHasTarget = false;
+  public onElevatorStart?: (goingUp: boolean) => void;
+  public onElevatorArrive?: () => void;
 
   // Continuous joyful cable car riding state (Songdo Marine Cable Car)
   private cableCarPhase: 'none' | 'approach' | 'ride' = 'none';
@@ -402,11 +405,13 @@ export class DogDuo {
     if (goingUp) {
       this.elevatorStart.set(...shaftBottom);
       this.elevatorEnd.set(...shaftTop);
+      this.elevatorGoingUp = true;
       this.elevatorAfterHasTarget = false;
       this.elevatorPhase = 'approach';
     } else {
       this.elevatorStart.set(...shaftTop);
       this.elevatorEnd.set(...shaftBottom);
+      this.elevatorGoingUp = false;
       if (finalGroundPos) {
         this.elevatorAfterTarget.set(...finalGroundPos);
         this.elevatorAfterHasTarget = true;
@@ -418,6 +423,7 @@ export class DogDuo {
       this.elevatorProgress = 0;
       this.elevatorPlatform.visible = true;
       this.elevatorPlatform.position.copy(this.elevatorStart);
+      this.onElevatorStart?.(false);
     }
 
     this.corgi.targetPos.set(this.elevatorStart.x - 0.85, this.elevatorStart.y, this.elevatorStart.z);
@@ -528,6 +534,7 @@ export class DogDuo {
         this.elevatorProgress = 0;
         this.elevatorPlatform.visible = true;
         this.elevatorPlatform.position.copy(this.elevatorStart);
+        this.onElevatorStart?.(this.elevatorGoingUp);
       }
     }
   }
@@ -594,6 +601,7 @@ export class DogDuo {
       this.elevatorPhase = 'none';
       this.elevatorPlatform.visible = false;
       this.triggerHappy();
+      this.onElevatorArrive?.();
       if (this.elevatorAfterHasTarget) {
         const tx = this.elevatorAfterTarget.x;
         const ty = this.elevatorAfterTarget.y;

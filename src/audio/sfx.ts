@@ -327,13 +327,18 @@ export class SoundEngine {
     this.noiseBurst(1.15, 'bandpass', 260, 1400, 0.075, 0.28, 1.1);
   }
 
-  /** Smooth elevator glide + crisp rooftop 100F DING! */
-  elevatorRide(goingUp: boolean) {
+  /** Smooth elevator glide matched to actual 2.2s ride duration */
+  elevatorStart(goingUp: boolean) {
     const startF = goingUp ? 220 : 520;
     const endF = goingUp ? 520 : 220;
-    this.tone(startF, 1.4, 'sine', 0.025, 0, endF);
-    this.tone(1318.5, 0.55, 'sine', 0.06, 1.45);
-    this.tone(1760.0, 0.35, 'triangle', 0.03, 1.45);
+    this.tone(startF, 2.1, 'sine', 0.025, 0, endF);
+    this.tone(startF * 1.5, 2.0, 'triangle', 0.012, 0.05, endF * 1.5);
+  }
+
+  /** Crisp 100F rooftop / lobby DING! fired the exact moment the elevator arrives */
+  elevatorArrive() {
+    this.tone(1318.5, 0.6, 'sine', 0.065, 0);
+    this.tone(1760.0, 0.4, 'triangle', 0.032, 0);
   }
 
   /** Gentle pulley ticks + cheerful chime for Songdo Marine Cable Car */
