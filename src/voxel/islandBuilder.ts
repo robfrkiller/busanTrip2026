@@ -63,6 +63,44 @@ class VoxelHelper {
     this.box(x, y + 1.8, z, 0.38, 0.34, 0.38, glow, false, false);
   }
 
+  sakuraTree(x: number, y: number, z: number, height = 1.45) {
+    const wood = getPixelMaterial('wood');
+    const blossom = getPixelMaterial('solidPixel', { color: 0xffb3c6 });
+    const blossomTop = getPixelMaterial('solidPixel', { color: 0xffd6e0 });
+    this.box(x, y + height / 2, z, 0.44, height, 0.44, wood);
+    this.box(x, y + height + 0.35, z, 1.4, 0.78, 1.4, blossom);
+    this.box(x, y + height + 0.92, z, 0.85, 0.56, 0.85, blossomTop);
+  }
+
+  signLabel(text: string, x: number, y: number, z: number, bg = 'rgba(18, 24, 38, 0.82)', fg = '#ffffff') {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 256, 64);
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, 250, 58);
+    ctx.fillStyle = fg;
+    ctx.font = 'bold 30px "DotGothic16", "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 128, 34);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+    const sprite = new THREE.Sprite(mat);
+    sprite.position.set(x, y, z);
+    sprite.scale.set(3.2, 0.8, 1);
+    sprite.userData = { disposeSpriteTex: tex };
+    this.group.add(sprite);
+    return sprite;
+  }
+
   building(
     x: number,
     z: number,
@@ -134,11 +172,17 @@ export function buildBusanMap(): IslandHandle {
   v.box(-0.7, 0.0, 7.9, 4.0, 1.0, 4.4, grassMats, false, true);
   v.box(-1.1, 0.55, 7.8, 2.2, 0.4, 2.2, stoneMat, false, true);
 
-  // Cute mini floating Kaohsiung (KHH) island off the southwest corner
+  // Cute mini floating Kaohsiung (KHH) island off the southwest corner + tiny 85 Sky Tower!
   v.box(-14.2, 0.0, 8.8, 4.6, 1.0, 3.8, grassMats, false, true);
   v.box(-14.2, -1.2, 8.8, 3.4, 1.4, 2.6, stoneMat, false, false);
   v.box(-14.2, 0.53, 8.8, 3.8, 0.12, 1.6, runwayMat, false, true);
   v.building(-14.2, 7.6, 2.4, 1.4, 1.4, 0xf2f4f8, 0x3f88c5);
+  // Mini Kaohsiung 85 Sky Tower silhouette
+  v.box(-15.7, 1.7, 7.6, 0.5, 2.4, 0.5, getPixelMaterial('glass'));
+  v.box(-15.1, 1.7, 7.6, 0.5, 2.4, 0.5, getPixelMaterial('glass'));
+  v.box(-15.4, 3.2, 7.6, 0.7, 1.1, 0.5, getPixelMaterial('solidPixel', { color: 0x79c2ec }));
+  v.tree(-12.6, 0.5, 7.5, 1.2);
+  v.signLabel('高雄小港', -14.2, 3.2, 8.8, 'rgba(30, 58, 95, 0.86)');
   // Dotted sky flight arc connecting KHH <-> PUS
   const flightDotMat = getPixelMaterial('solidPixel', { color: 0xffffff, emissive: 0xffe066, emissiveIntensity: 0.7 });
   for (let i = 1; i <= 7; i++) {
@@ -186,9 +230,11 @@ export function buildBusanMap(): IslandHandle {
     plane.position.x = -14.2 + p * 0.8;
   });
 
-  // [CENTER] Seomyeon hub (Hotel, Underground Mall, Pork Soup, 83 BBQ)
+  // [CENTER] Seomyeon hub (Hotel, Underground Mall, Pork Soup, 83 BBQ + dense city blocks)
   v.building(-2.8, -3.4, 2.2, 4.4, 2.0, 0x6c7b95, 0x9b72cf); // Hotel
   v.building(-3.1, -1.2, 2.2, 2.2, 1.8, 0xe9eef2, 0x5ad1a0); // Seomyeon Underground
+  v.building(-5.3, -2.8, 1.6, 2.8, 1.6, 0xdce4ee, 0x5aa9e6); // West Seomyeon block
+  v.building(-4.7, -0.6, 1.4, 2.0, 1.3, 0xf3e8d2, 0xf4a261); // Jeonpo cafe alley
   v.building(-0.9, -3.3, 1.9, 1.7, 1.7, 0xfff1d6, 0xf7b267); // Songjeong 3-dae Pork Soup
   const steamMat = getPixelMaterial('solidPixel', { color: 0xffffff, transparent: true, opacity: 0.72 });
   const steam = v.box(-0.9, 2.6, -3.3, 0.45, 0.45, 0.45, steamMat, false, false);
@@ -197,6 +243,9 @@ export function buildBusanMap(): IslandHandle {
   });
   v.building(0.3, -1.4, 1.8, 1.8, 1.6, 0x4a2c2a, 0xef5b5b); // 83 BBQ
   v.box(0.3, 2.8, -0.58, 1.3, 0.4, 0.12, getPixelMaterial('solidPixel', { color: 0xffd166, emissive: 0xff9f1c, emissiveIntensity: 1.0 }), false, false);
+  // Hwangnyeongsan beacon fire tower peak
+  v.box(2.0, 1.55, -4.6, 0.65, 0.9, 0.65, stoneMat);
+  v.box(2.0, 2.15, -4.6, 0.42, 0.35, 0.42, getPixelMaterial('solidPixel', { color: 0xff9f1c, emissive: 0xff6b35, emissiveIntensity: 1.0 }), false, false);
 
   // [SOUTHEAST] Gwangalli Beach & iconic Gwangan Bridge spanning Suyeong Bay!
   const bridgeMat = getPixelMaterial('solidPixel', { color: 0xdce6f2, emissive: 0x3b82f6, emissiveIntensity: 0.42 });
@@ -211,20 +260,36 @@ export function buildBusanMap(): IslandHandle {
     const lx = 5.0 + i * 0.54;
     const ly = 3.55 - Math.sin((i / 6) * Math.PI) * 1.4;
     v.box(lx, ly, 2.0, 0.2, 0.2, 0.2, bridgeGlow, false, false);
+    // Vertical suspender cable dropping down to bridge deck
+    v.box(lx, (ly + 1.45) / 2, 2.0, 0.06, Math.max(0.2, ly - 1.45), 0.06, bridgeMat, false, false);
   }
-  // Parasols on Gwangalli beach
+  // Parasols & cafe strip behind Gwangalli Beach
   v.box(3.8, 0.9, 0.5, 0.14, 0.8, 0.14, getPixelMaterial('wood'));
   v.box(3.8, 1.35, 0.5, 1.1, 0.25, 1.1, getPixelMaterial('solidPixel', { color: 0xff6b6b }));
   v.box(5.9, 0.9, 0.6, 0.14, 0.8, 0.14, getPixelMaterial('wood'));
   v.box(5.9, 1.35, 0.6, 1.1, 0.25, 1.1, getPixelMaterial('solidPixel', { color: 0x4cc9f0 }));
+  v.building(4.2, -2.0, 1.4, 2.4, 1.2, 0xf8fafc, 0x4cc9f0);
+  v.building(6.0, -2.0, 1.6, 3.0, 1.3, 0xe2e8f0, 0x3b82f6);
+  // Dongbaek Island / Nurimaru APEC House headland between Gwangalli & Haeundae
+  v.box(7.6, 0.48, -0.5, 1.8, 0.35, 1.6, grassMats);
+  v.box(7.6, 0.88, -0.5, 1.0, 0.5, 1.0, getPixelMaterial('solidPixel', { color: 0xf8f9fa }));
+  v.box(7.6, 1.22, -0.5, 1.2, 0.22, 1.2, getPixelMaterial('solidPixel', { color: 0x4895ef }));
+  // Oryukdo Skywalk tiny rock islets in the southern bay
+  v.box(4.2, 0.42, 5.4, 1.2, 0.55, 0.9, stoneMat);
+  v.box(5.4, 0.5, 6.0, 0.85, 0.72, 0.85, stoneMat);
+  v.box(4.8, 0.65, 5.0, 0.3, 0.12, 0.9, getPixelMaterial('glass'), false, false);
 
-  // [EAST] Haeundae LCT (X the SKY + Starbucks + Club D Oasis)
+  // [EAST] Haeundae LCT (X the SKY + Starbucks + Club D Oasis + twin LCT residences)
   const towerMat = getPixelMaterial('glass', { emissive: 0x3b82f6, emissiveIntensity: 0.28 });
   v.box(9.4, 4.6, -1.6, 1.8, 8.2, 1.8, towerMat);
   v.box(9.4, 8.9, -1.6, 2.1, 0.55, 2.1, getPixelMaterial('solidPixel', { color: 0xf4a261, emissive: 0xf4a261, emissiveIntensity: 0.65 }));
   v.box(9.4, 7.6, -0.68, 1.6, 0.38, 0.14, getPixelMaterial('solidPixel', { color: 0x00704a, emissive: 0x009966, emissiveIntensity: 0.65 }));
+  v.box(8.1, 3.0, -2.6, 1.2, 5.0, 1.2, towerMat); // LCT twin residential tower
   v.box(9.9, 0.53, 0.4, 2.0, 0.12, 1.6, getPixelMaterial('wood'), false, true); // Starbucks terrace deck
   v.box(11.1, 0.56, 0.3, 1.8, 0.18, 1.4, waterMat, false, true); // Club D Oasis pool
+  // Haeundae beach parasols
+  v.box(8.7, 0.88, -0.1, 0.12, 0.72, 0.12, getPixelMaterial('wood'));
+  v.box(8.7, 1.3, -0.1, 0.95, 0.2, 0.95, getPixelMaterial('solidPixel', { color: 0xffd166 }));
 
   // [EAST COAST] Blueline Park Sky Capsule (Mipo -> Cheongsapo / Slam Dunk crossing)
   const railMat = getPixelMaterial('solidPixel', { color: 0x5c6773 });
@@ -237,9 +302,13 @@ export function buildBusanMap(): IslandHandle {
     podA.position.x = 12.4 + Math.sin(t * 0.65) * 1.4;
     podB.position.x = 12.4 + Math.sin(t * 0.65 + Math.PI) * 1.4;
   });
-  // Slam Dunk railroad crossing marker
+  // Slam Dunk railroad crossing marker + Cheongsapo twin red & white lighthouses!
   v.box(14.1, 1.25, -2.6, 0.16, 1.6, 0.16, getPixelMaterial('solidPixel', { color: 0xffca3a }));
   v.box(14.1, 1.75, -2.6, 1.0, 0.16, 0.16, getPixelMaterial('solidPixel', { color: 0x222222 }));
+  v.box(14.9, 1.15, -1.2, 0.48, 1.6, 0.48, getPixelMaterial('solidPixel', { color: 0xef476f }));
+  v.box(14.9, 2.08, -1.2, 0.36, 0.28, 0.36, getPixelMaterial('solidPixel', { color: 0xfff3b0, emissive: 0xffd166, emissiveIntensity: 0.9 }), false, false);
+  v.box(15.6, 1.15, -0.6, 0.48, 1.6, 0.48, getPixelMaterial('solidPixel', { color: 0xf8f9fa }));
+  v.box(15.6, 2.08, -0.6, 0.36, 0.28, 0.36, getPixelMaterial('solidPixel', { color: 0xfff3b0, emissive: 0xffd166, emissiveIntensity: 0.9 }), false, false);
 
   // [NORTHEAST / GIJANG] Skyline Luge, Brick Campus, Lotte World Castle
   v.box(13.6, 0.95, -7.2, 3.4, 0.9, 2.8, grassMats);
@@ -248,7 +317,7 @@ export function buildBusanMap(): IslandHandle {
   v.building(16.0, -6.4, 2.6, 2.4, 2.2, 0xfdf0d5, 0xff70a6); // Lotte World Castle
   v.box(16.0, 3.8, -6.4, 0.9, 2.0, 0.9, getPixelMaterial('solidPixel', { color: 0x5aa9e6 }));
 
-  // [SOUTHWEST] Gamcheon Culture Village terraced pastel houses
+  // [SOUTHWEST] Gamcheon Culture Village terraced pastel houses + Little Prince silhouette
   v.box(-6.8, 1.0, 4.4, 4.4, 1.0, 3.8, stoneMat);
   const gColors = [0xff9f1c, 0x56cfe1, 0xff70a6, 0xffe066, 0x9b72cf, 0x72efdd];
   for (let i = 0; i < 6; i++) {
@@ -256,6 +325,9 @@ export function buildBusanMap(): IslandHandle {
     const row = Math.floor(i / 3);
     v.building(-8.1 + col * 1.35, 3.4 + row * 1.35, 1.15, row === 0 ? 1.8 : 1.2, 1.1, gColors[i], 0x3b82f6, 1.5, false);
   }
+  // Tiny Little Prince (blue/gold) perched on the Gamcheon overlook
+  v.box(-5.2, 1.75, 5.2, 0.28, 0.5, 0.28, getPixelMaterial('solidPixel', { color: 0x2b8a3e }));
+  v.box(-5.2, 2.1, 5.2, 0.3, 0.3, 0.3, getPixelMaterial('solidPixel', { color: 0xffd166 }));
 
   // [SOUTHWEST COAST] Songdo Marine Cable Car & wooden boarding pier
   v.box(-5.2, 0.52, 7.6, 2.8, 0.16, 1.8, getPixelMaterial('wood'), false, true);
@@ -276,20 +348,75 @@ export function buildBusanMap(): IslandHandle {
     gondola.position.x = -5.25 + Math.sin(t * 0.75) * 1.25;
   });
 
-  // [NAMPO & YEONGDO] Yeongdo Bridge, Nampo arch, ARTE MUSEUM, Huinnyeoul
+  // [NAMPO & YEONGDO] Busan Tower, Jagalchi Market, Yeongdo Bridge, Nampo arch, ARTE MUSEUM, Huinnyeoul
   v.building(-3.2, 4.4, 2.0, 2.2, 1.6, 0x3b3556, 0xf15bb5); // Nampo Underground
+  // Busan Tower (Yongdusan Park)
+  v.box(-3.0, 2.1, 2.7, 0.48, 3.2, 0.48, getPixelMaterial('solidPixel', { color: 0xf8f9fa }));
+  v.box(-3.0, 3.85, 2.7, 0.9, 0.55, 0.9, getPixelMaterial('solidPixel', { color: 0x3b82f6, emissive: 0x3b82f6, emissiveIntensity: 0.4 }));
+  v.box(-3.0, 4.45, 2.7, 0.22, 0.75, 0.22, getPixelMaterial('solidPixel', { color: 0xef476f }));
+  // Jagalchi Fish Market waterfront
+  v.building(-4.6, 5.2, 1.8, 1.2, 1.3, 0xe0f2fe, 0x0284c7);
   v.box(-1.6, 0.65, 5.7, 1.1, 0.24, 1.4, bridgeMat); // Yeongdo Bridge
   v.building(0.1, 6.9, 2.2, 2.0, 2.0, 0x24193a, 0x9d4edd, 0.5, false); // ARTE MUSEUM
   v.box(0.1, 1.6, 7.92, 1.4, 0.8, 0.08, getPixelMaterial('solidPixel', { color: 0xc77dff, emissive: 0x9d4edd, emissiveIntensity: 0.9 }), false, false);
   v.building(-1.4, 9.2, 1.4, 1.4, 1.2, 0xffffff, 0x0096c7); // Huinnyeoul Village
   v.building(-0.2, 9.3, 1.0, 1.1, 1.0, 0xf8f9fa, 0x48cae4);
 
-  // Scattered scenic trees & streetlamps
+  // Drifting voxel boats in Busan Harbor & Suyeong Bay!
+  const makeBoat = (x: number, z: number, hullColor: number, speed: number, range: number) => {
+    const boat = new THREE.Group();
+    const hull = new THREE.Mesh(
+      new THREE.BoxGeometry(1.3, 0.35, 0.62),
+      getPixelMaterial('solidPixel', { color: hullColor })
+    );
+    const cabin = new THREE.Mesh(
+      new THREE.BoxGeometry(0.55, 0.38, 0.42),
+      getPixelMaterial('solidPixel', { color: 0xffffff })
+    );
+    cabin.position.set(0.1, 0.32, 0);
+    boat.add(hull, cabin);
+    boat.position.set(x, 0.45, z);
+    group.add(boat);
+    animatedObjects.push((_dt, t) => {
+      boat.position.x = x + Math.sin(t * speed) * range;
+      boat.position.y = 0.44 + Math.sin(t * 2.4 + x) * 0.04;
+      boat.rotation.z = Math.cos(t * 1.8 + z) * 0.04;
+    });
+  };
+  makeBoat(2.5, 6.2, 0xef476f, 0.42, 2.2);
+  makeBoat(9.5, 4.6, 0x06d6a0, 0.35, 2.8);
+  makeBoat(-9.5, 4.2, 0xffd166, 0.3, 1.4);
+
+  // Gentle seafoam pixel strips along beaches
+  const foamMat = getPixelMaterial('solidPixel', { color: 0xe6f6ff, transparent: true, opacity: 0.72 });
+  const foamA = v.box(4.6, 0.4, 1.15, 4.0, 0.06, 0.22, foamMat, false, false);
+  const foamB = v.box(9.6, 0.4, 0.5, 4.2, 0.06, 0.22, foamMat, false, false);
+  animatedObjects.push((_dt, t) => {
+    foamA.position.z = 1.12 + Math.sin(t * 1.8) * 0.14;
+    foamB.position.z = 0.46 + Math.cos(t * 1.6) * 0.14;
+  });
+
+  // Scattered scenic trees + spring May sakura cherry blossoms!
   const trees: [number, number][] = [
     [-7.5, -7.8], [-3.2, -8.5], [-0.4, -7.2], [2.4, -5.0],
     [6.6, -5.6], [10.4, -5.2], [12.0, -7.6], [-8.8, -0.5]
   ];
   for (const [tx, tz] of trees) v.tree(tx, 0.5, tz, 1.4);
+
+  const sakuras: [number, number][] = [
+    [-11.8, -4.6], [-11.6, 0.2], [-6.2, -4.8], [0.8, -6.2], [7.2, -1.8], [11.8, -3.6]
+  ];
+  for (const [sx, sz] of sakuras) v.sakuraTree(sx, 0.5, sz, 1.3);
+
+  // Floating pixel district labels for instant real-world orientation
+  v.signLabel('金海機場', -13.4, 5.2, -2.0);
+  v.signLabel('西面', -2.0, 6.2, -2.4);
+  v.signLabel('廣安里', 5.4, 4.8, 1.4, 'rgba(20, 48, 86, 0.84)');
+  v.signLabel('海雲台', 9.8, 10.6, -1.4, 'rgba(20, 56, 78, 0.86)');
+  v.signLabel('東釜山', 14.8, 6.2, -6.0, 'rgba(66, 38, 84, 0.84)');
+  v.signLabel('甘川洞', -6.8, 4.8, 4.4, 'rgba(92, 48, 22, 0.84)');
+  v.signLabel('南浦', -3.0, 6.0, 4.0);
+  v.signLabel('影島', -0.6, 4.2, 8.0, 'rgba(26, 62, 82, 0.84)');
 
   v.lamp(-1.8, 0.5, -1.0);
   v.lamp(3.8, 0.5, -0.1);
@@ -396,6 +523,10 @@ export function buildBusanMap(): IslandHandle {
         if (obj.material instanceof THREE.MeshBasicMaterial) {
           obj.material.dispose();
         }
+      } else if (obj instanceof THREE.Sprite) {
+        const tex = obj.userData?.disposeSpriteTex as THREE.Texture | undefined;
+        tex?.dispose();
+        obj.material.dispose();
       }
     });
     geos.forEach((g) => g.dispose());
