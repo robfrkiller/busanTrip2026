@@ -163,26 +163,56 @@ export class RealMapController {
     cancelAnimationFrame(this.flightRaf);
 
     const prevStop = day.stops.find((s) => s.id === prevId);
-    if (prevStop && isFlightPair(prevStop.id, stop.id)) {
-      const arc = buildCurvePoints(prevStop.latLng, stop.latLng, 60);
-      this.dogMarker.setIcon(this.createDogIcon(true));
-      let start = performance.now();
-      const duration = 2200;
-      const step = (now: number) => {
-        const p = Math.min(1, (now - start) / duration);
-        const idx = Math.min(arc.length - 1, Math.floor(p * (arc.length - 1)));
-        this.dogMarker?.setLatLng(arc[idx]);
-        if (this.followDogs) {
-          this.map.panTo(arc[idx], { animate: false });
-        }
-        if (p < 1) {
-          this.flightRaf = requestAnimationFrame(step);
-        } else {
-          this.dogMarker?.setIcon(this.createDogIcon(false));
-          this.dogMarker?.setLatLng(stop.latLng);
-        }
-      };
-      this.flightRaf = requestAnimationFrame(step);
+    if (prevStop && prevStop.id !== stop.id) {
+      const startLatLng = this.dogMarker.getLatLng();
+      const startPt: [number, number] = [startLatLng.lat, startLatLng.lng];
+      const isFlight = isFlightPair(prevStop.id, stop.id);
+      const duration = 2000;
+      const startTime = performance.now();
+
+      if (isFlight) {
+        const arc = buildCurvePoints(startPt, stop.latLng, 120);
+        this.dogMarker.setIcon(this.createDogIcon(true));
+        const step = (now: number) => {
+          const p = Math.min(1, (now - startTime) / duration);
+          // Linear constant-speed progression along the flight arc
+          const fIdx = p * (arc.length - 1);
+          const i0 = Math.floor(fIdx);
+          const i1 = Math.min(arc.length - 1, i0 + 1);
+          const frac = fIdx - i0;
+          const lat = arc[i0][0] + (arc[i1][0] - arc[i0][0]) * frac;
+          const lng = arc[i0][1] + (arc[i1][1] - arc[i0][1]) * frac;
+          this.dogMarker?.setLatLng([lat, lng]);
+          if (this.followDogs) {
+            this.map.panTo([lat, lng], { animate: false });
+          }
+          if (p < 1) {
+            this.flightRaf = requestAnimationFrame(step);
+          } else {
+            this.dogMarker?.setIcon(this.createDogIcon(false));
+            this.dogMarker?.setLatLng(stop.latLng);
+          }
+        };
+        this.flightRaf = requestAnimationFrame(step);
+      } else {
+        // Linear constant-speed movement over 2 seconds on land
+        this.dogMarker.setIcon(this.createDogIcon(false));
+        const step = (now: number) => {
+          const p = Math.min(1, (now - startTime) / duration);
+          const lat = startPt[0] + (stop.latLng[0] - startPt[0]) * p;
+          const lng = startPt[1] + (stop.latLng[1] - startPt[1]) * p;
+          this.dogMarker?.setLatLng([lat, lng]);
+          if (this.followDogs) {
+            this.map.panTo([lat, lng], { animate: false });
+          }
+          if (p < 1) {
+            this.flightRaf = requestAnimationFrame(step);
+          } else {
+            this.dogMarker?.setLatLng(stop.latLng);
+          }
+        };
+        this.flightRaf = requestAnimationFrame(step);
+      }
     } else {
       this.dogMarker.setIcon(this.createDogIcon(false));
       this.dogMarker.setLatLng(stop.latLng);
