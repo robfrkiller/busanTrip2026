@@ -598,6 +598,18 @@ body,
   font-size: 11px;
 }
 
+.info-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.stop-step-btn {
+  padding: 4px 7px;
+  font-size: 11px;
+}
+
 /* Custom thin scrollbars */
 .timeline-list::-webkit-scrollbar,
 .info-scroll::-webkit-scrollbar {
@@ -629,7 +641,16 @@ body,
     left: 8px;
     right: 8px;
     width: auto;
-    max-height: 50vh;
+    max-height: 55vh;
+    z-index: 15;
+  }
+
+  .hud-timeline.mobile-open {
+    z-index: 25;
+  }
+
+  .hud-timeline.mobile-open ~ .hud-info {
+    display: none;
   }
 
   .hud-timeline:not(.mobile-open) .timeline-list,
@@ -639,11 +660,12 @@ body,
 
   .hud-info {
     top: auto;
-    bottom: 66px;
+    bottom: 72px;
     left: 8px;
     right: 8px;
     width: auto;
     max-height: 44vh;
+    z-index: 14;
   }
 
   .hud-info:not(.mobile-open) .info-scroll {
@@ -652,6 +674,12 @@ body,
 
   .mobile-toggle {
     display: inline-block;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  .timeline-item {
+    touch-action: manipulation;
   }
 
   .hud-hint {

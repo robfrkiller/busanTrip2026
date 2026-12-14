@@ -256,11 +256,15 @@ export class Hud {
       <aside class="hud-info mc-panel ${this.mobileInfoOpen ? 'mobile-open' : ''}">
         <div class="panel-header">
           <div>
-            <div class="stop-period">${pMeta.icon} ${pMeta.label} · ${escapeHtml(stop.timeLabel)} ${stop.isSuggestedTime ? '<span class="tag-suggested">建議時間</span>' : ''}</div>
-            <div class="stop-title">${stop.icon} ${escapeHtml(stop.name)}</div>
-            <div class="stop-kr">${escapeHtml(stop.koreanName)}</div>
+          <div class="stop-period">${pMeta.icon} ${pMeta.label} · ${escapeHtml(stop.timeLabel)} ${stop.isSuggestedTime ? '<span class="tag-suggested">建議時間</span>' : ''}</div>
+          <div class="stop-title">${stop.icon} ${escapeHtml(stop.name)}</div>
+          <div class="stop-kr">${escapeHtml(stop.koreanName)}</div>
           </div>
-          <button class="mobile-toggle" id="toggle-info">${this.mobileInfoOpen ? '收合' : '圖鑑'}</button>
+          <div class="info-head-actions">
+            <button class="mc-btn stop-step-btn" id="btn-prev-stop" title="上一站">◀</button>
+            <button class="mc-btn stop-step-btn" id="btn-next-stop" title="下一站">▶</button>
+            <button class="mobile-toggle" id="toggle-info">${this.mobileInfoOpen ? '收合' : '圖鑑'}</button>
+          </div>
         </div>
         <div class="info-scroll">
           <p class="stop-desc">${escapeHtml(stop.description)}</p>
@@ -303,6 +307,16 @@ export class Hud {
     this.root.querySelector('#btn-sound')?.addEventListener('click', () => this.callbacks.onToggleSound());
     this.root.querySelectorAll<HTMLButtonElement>('[data-pet]').forEach((btn) => {
       btn.addEventListener('click', () => this.callbacks.onPetDog(btn.dataset.pet as DogId));
+    });
+    this.root.querySelector('#btn-prev-stop')?.addEventListener('click', () => {
+      const len = this.state.days[this.state.dayIndex].stops.length;
+      const prev = (this.state.stopIndex - 1 + len) % len;
+      this.callbacks.onSelectStop(prev);
+    });
+    this.root.querySelector('#btn-next-stop')?.addEventListener('click', () => {
+      const len = this.state.days[this.state.dayIndex].stops.length;
+      const next = (this.state.stopIndex + 1) % len;
+      this.callbacks.onSelectStop(next);
     });
     this.root.querySelector('#toggle-timeline')?.addEventListener('click', () => {
       this.mobileTimelineOpen = !this.mobileTimelineOpen;
