@@ -337,7 +337,8 @@ export function buildBusanMap(): IslandHandle {
   for (let i = 0; i < 6; i++) {
     const col = i % 3;
     const row = Math.floor(i / 3);
-    v.building(-8.1 + col * 1.35, 3.2 + row * 1.3, 1.15, row === 0 ? 1.8 : 1.2, 1.1, gColors[i], 0x3b82f6, 1.5, false);
+    const isDogRoof = row === 1 && col === 1;
+    v.building(-8.1 + col * 1.35, 3.2 + row * 1.3, isDogRoof ? 1.7 : 1.15, row === 0 ? 1.8 : 1.2, isDogRoof ? 1.45 : 1.1, gColors[i], 0x3b82f6, 1.5, false);
   }
   // Tiny Little Prince (blue/gold) perched on the Gamcheon overlook
   v.box(-5.2, 1.75, 5.2, 0.28, 0.5, 0.28, getPixelMaterial('solidPixel', { color: 0x2b8a3e }));
