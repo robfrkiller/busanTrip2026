@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { DayItinerary } from '../data/itinerary';
 import { populateExtraBusanDetails } from './busanDetails';
+import { populateUltraBusanDetails } from './busanUltraDetails';
 import { getGrassBlockMaterials, getPixelMaterial } from './textures';
 
 export const MAP_SCALE = 1.55;
@@ -441,6 +442,16 @@ export function buildBusanMap(): IslandHandle {
       v.building(x, z, w, h, d, wallColor, roofColor, baseY, withWindows)
   });
 
+  // --- 4b-2. 500% ultra-dense InstancedMesh Busan details (apartments, port, cranes, forests, cliffs) ---
+  populateUltraBusanDetails({
+    group,
+    animated: animatedObjects,
+    box: (x, y, z, w, h, d, mat, castShadow, receiveShadow) =>
+      v.box(x, y, z, w, h, d, mat, castShadow, receiveShadow),
+    building: (x, z, w, h, d, wallColor, roofColor, baseY, withWindows) =>
+      v.building(x, z, w, h, d, wallColor, roofColor, baseY, withWindows)
+  });
+
   // --- 4c. Separate protruding 3D landmarks into a toggleable group for Top-Down mode ---
   const landmarks3DGroup = new THREE.Group();
   const toMove: THREE.Object3D[] = [];
@@ -557,7 +568,11 @@ export function buildBusanMap(): IslandHandle {
     clearRouteGroup();
     const geos = new Set<THREE.BufferGeometry>();
     group.traverse((obj) => {
-      if (obj instanceof THREE.Mesh) {
+      if (obj instanceof THREE.InstancedMesh) {
+        geos.add(obj.geometry);
+        if (obj.material instanceof THREE.Material) obj.material.dispose();
+        obj.dispose();
+      } else if (obj instanceof THREE.Mesh) {
         geos.add(obj.geometry);
         if (obj.material instanceof THREE.MeshBasicMaterial) {
           obj.material.dispose();
