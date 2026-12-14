@@ -10,7 +10,7 @@ export interface SceneCallbacks {
   onStopBeaconClick: (stopIndex: number) => void;
   onElevatorStart?: (goingUp: boolean) => void;
   onElevatorArrive?: () => void;
-  onRideBoard?: (ride: 'cableCar' | 'ferris') => void;
+  onRideBoard?: (ride: 'cableCar' | 'ferris' | 'capsule') => void;
   onFrame: () => void;
 }
 
@@ -129,6 +129,9 @@ export class SceneManager {
       } else if (stop.id === 'd3-lotte' && this.island) {
         const islandRef = this.island;
         this.dogs.startCableCarRide(worldPos, () => islandRef.getLotteFerrisPodWorldPos(), true, 'ferris');
+      } else if (stop.id === 'd3-capsule' && this.island) {
+        const islandRef = this.island;
+        this.dogs.startCableCarRide(worldPos, () => islandRef.getSkyCapsulePodWorldPos(), true, 'capsule');
       }
       this.camGoalTarget.set(worldPos[0], worldPos[1] + 3.2, worldPos[2] - 2.0);
       this.camGoalPos.set(
@@ -204,6 +207,10 @@ export class SceneManager {
       // Walk to the Lotte World plaza first, then hop on the rotating Ferris wheel!
       const islandRef = this.island;
       this.dogs.startCableCarRide(worldPos, () => islandRef.getLotteFerrisPodWorldPos(), false, 'ferris');
+    } else if (!this.topDownMode && stop.id === 'd3-capsule' && this.island) {
+      // Walk to Mipo station first, then hop on the moving coastal Sky Capsule!
+      const islandRef = this.island;
+      this.dogs.startCableCarRide(worldPos, () => islandRef.getSkyCapsulePodWorldPos(), false, 'capsule');
     } else if (!this.topDownMode && !prevOnSky && nextOnSky) {
       const { bottom, top } = this.getSkyTowerShaft();
       this.dogs.startElevatorTo(bottom, top, true);

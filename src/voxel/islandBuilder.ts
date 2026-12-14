@@ -11,6 +11,7 @@ export interface IslandHandle {
   beaconMeshes: THREE.Mesh[];
   getSongdoGondolaWorldPos: () => THREE.Vector3;
   getLotteFerrisPodWorldPos: () => THREE.Vector3;
+  getSkyCapsulePodWorldPos: () => THREE.Vector3;
   setDayRoute: (day: DayItinerary, activeStopIndex: number) => void;
   setActiveStop: (stopIndex: number) => void;
   setTopDownMode: (enabled: boolean) => void;
@@ -604,6 +605,14 @@ export function buildBusanMap(): IslandHandle {
     return world;
   };
 
+  const getSkyCapsulePodWorldPos = () => {
+    const world = new THREE.Vector3();
+    podA.getWorldPosition(world);
+    // Stand right on top of the moving red Sky Capsule pod
+    world.y += 0.4 * MAP_SCALE;
+    return world;
+  };
+
   return {
     group,
     get beaconMeshes() {
@@ -611,6 +620,7 @@ export function buildBusanMap(): IslandHandle {
     },
     getSongdoGondolaWorldPos,
     getLotteFerrisPodWorldPos,
+    getSkyCapsulePodWorldPos,
     setDayRoute,
     setActiveStop,
     setTopDownMode,

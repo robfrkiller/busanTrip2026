@@ -236,11 +236,11 @@ export class DogDuo {
   private elevatorAfterHasTarget = false;
   public onElevatorStart?: (goingUp: boolean) => void;
   public onElevatorArrive?: () => void;
-  public onRideBoard?: (ride: 'cableCar' | 'ferris') => void;
+  public onRideBoard?: (ride: 'cableCar' | 'ferris' | 'capsule') => void;
 
-  // Continuous joyful ride state (Songdo Marine Cable Car & Lotte World Ferris Wheel)
+  // Continuous joyful ride state (Songdo Cable Car, Lotte Ferris Wheel, Haeundae Sky Capsule)
   private cableCarPhase: 'none' | 'approach' | 'ride' = 'none';
-  private activeRideKind: 'cableCar' | 'ferris' = 'cableCar';
+  private activeRideKind: 'cableCar' | 'ferris' | 'capsule' = 'cableCar';
   private getCableCarPos: (() => THREE.Vector3) | null = null;
 
   constructor() {
@@ -365,7 +365,7 @@ export class DogDuo {
     stationWorldPos: [number, number, number],
     getPos: () => THREE.Vector3,
     instant = false,
-    rideKind: 'cableCar' | 'ferris' = 'cableCar'
+    rideKind: 'cableCar' | 'ferris' | 'capsule' = 'cableCar'
   ) {
     this.flying = false;
     this.elevatorPhase = 'none';
