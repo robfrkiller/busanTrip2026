@@ -53,10 +53,10 @@ export class SceneManager {
     this.camera = new THREE.PerspectiveCamera(
       42,
       container.clientWidth / Math.max(1, container.clientHeight),
-      0.1,
-      140
+      0.5,
+      620
     );
-    this.camera.position.set(18, 14, 22);
+    this.camera.position.set(55, 42, 65);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -70,8 +70,8 @@ export class SceneManager {
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
-    this.controls.minDistance = 6;
-    this.controls.maxDistance = 78;
+    this.controls.minDistance = 12;
+    this.controls.maxDistance = 260;
     this.controls.maxPolarAngle = Math.PI * 0.47;
     this.controls.target.set(0, 1, 0);
     this.controls.addEventListener('start', () => {
@@ -103,8 +103,8 @@ export class SceneManager {
   }
 
   private applyTopDownCamera() {
-    this.camGoalTarget.set(1.5 * MAP_SCALE, 0.75, 0.8 * MAP_SCALE);
-    this.camGoalPos.set(1.5 * MAP_SCALE, 62, 0.8 * MAP_SCALE + 2.2);
+    this.camGoalTarget.set(1.5 * MAP_SCALE, 2.5, 0.8 * MAP_SCALE);
+    this.camGoalPos.set(1.5 * MAP_SCALE, 198, 0.8 * MAP_SCALE + 7.0);
     this.camTransitioning = true;
   }
 
@@ -121,11 +121,11 @@ export class SceneManager {
         const islandRef = this.island;
         this.dogs.startCableCarRide(worldPos, () => islandRef.getSongdoGondolaWorldPos(), true);
       }
-      this.camGoalTarget.set(worldPos[0], worldPos[1] + 1.15, worldPos[2] - 0.6);
+      this.camGoalTarget.set(worldPos[0], worldPos[1] + 3.2, worldPos[2] - 2.0);
       this.camGoalPos.set(
-        worldPos[0] + stop.cameraOffset[0] * 0.72,
-        worldPos[1] + stop.cameraOffset[1] * 0.92,
-        worldPos[2] + Math.max(9.5, stop.cameraOffset[2] * 1.08)
+        worldPos[0] + stop.cameraOffset[0] * 2.5,
+        worldPos[1] + stop.cameraOffset[1] * 2.8,
+        worldPos[2] + Math.max(30, stop.cameraOffset[2] * 3.1)
       );
       this.camTransitioning = true;
     }
@@ -150,11 +150,11 @@ export class SceneManager {
     if (this.topDownMode) {
       this.applyTopDownCamera();
     } else {
-      this.camGoalTarget.set(worldPos[0], worldPos[1] + 1.0, worldPos[2]);
+      this.camGoalTarget.set(worldPos[0], worldPos[1] + 3.0, worldPos[2]);
       this.camGoalPos.set(
-        worldPos[0] + stop.cameraOffset[0] * 1.15,
-        worldPos[1] + stop.cameraOffset[1] * 1.15,
-        worldPos[2] + stop.cameraOffset[2] * 1.15
+        worldPos[0] + stop.cameraOffset[0] * 3.1,
+        worldPos[1] + stop.cameraOffset[1] * 3.1,
+        worldPos[2] + stop.cameraOffset[2] * 3.2
       );
       this.camTransitioning = true;
     }
@@ -247,7 +247,7 @@ export class SceneManager {
     this.panRight.crossVectors(this.panForward, THREE.Object3D.DEFAULT_UP).normalize();
 
     const dist = this.camera.position.distanceTo(this.controls.target);
-    const speed = Math.max(12, Math.min(38, dist * 0.95));
+    const speed = Math.max(20, Math.min(125, dist * 0.95));
 
     this.panMove
       .set(0, 0, 0)

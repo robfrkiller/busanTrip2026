@@ -175,7 +175,7 @@ export class AtmosphereController {
   constructor(scene: THREE.Scene) {
     this.scene = scene;
     this.scene.background = this.currentBg;
-    this.scene.fog = new THREE.FogExp2(this.currentFog.getHex(), 0.0072);
+    this.scene.fog = new THREE.FogExp2(this.currentFog.getHex(), 0.0022);
 
     this.hemi = new THREE.HemisphereLight(
       PRESETS.afternoon.hemiSky,
@@ -187,30 +187,29 @@ export class AtmosphereController {
     this.sun = new THREE.DirectionalLight(PRESETS.afternoon.sunColor, PRESETS.afternoon.sunIntensity);
     this.sun.position.set(...PRESETS.afternoon.sunPos);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(1024, 1024);
-    this.sun.shadow.camera.near = 2;
-    this.sun.shadow.camera.far = 80;
-    const d = 34;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.camera.near = 10;
+    this.sun.shadow.camera.far = 360;
+    const d = 115;
     this.sun.shadow.camera.left = -d;
     this.sun.shadow.camera.right = d;
     this.sun.shadow.camera.top = d;
     this.sun.shadow.camera.bottom = -d;
-    this.sun.shadow.camera.far = 110;
-    this.sun.shadow.bias = -0.0008;
+    this.sun.shadow.bias = -0.0006;
     scene.add(this.sun);
 
     // Blocky Minecraft sun & moon
     this.sunMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(3.2, 3.2, 0.6),
+      new THREE.BoxGeometry(10.5, 10.5, 1.8),
       new THREE.MeshBasicMaterial({ color: 0xffe97d })
     );
     scene.add(this.sunMesh);
 
     this.moonMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(2.4, 2.4, 0.6),
+      new THREE.BoxGeometry(8.0, 8.0, 1.8),
       new THREE.MeshBasicMaterial({ color: 0xe6f2ff })
     );
-    this.moonMesh.position.set(-22, 18, -26);
+    this.moonMesh.position.set(-72, 60, -86);
     scene.add(this.moonMesh);
 
     // Voxel clouds
@@ -222,20 +221,20 @@ export class AtmosphereController {
     });
     const cloudGeo = new THREE.BoxGeometry(1, 0.7, 1);
     const cloudSpecs = [
-      [-15, 13, -10, 5, 3],
-      [12, 14, -14, 6, 3],
-      [-6, 15, 11, 4, 2],
-      [15, 12.5, 9, 5, 2],
-      [0, 16, -2, 4, 3]
+      [-52, 46, -34, 16, 9],
+      [40, 50, -48, 19, 10],
+      [-20, 54, 36, 13, 7],
+      [50, 44, 30, 16, 8],
+      [0, 56, -8, 14, 9]
     ];
     for (const [x, y, z, w, l] of cloudSpecs) {
       const g = new THREE.Group();
       const main = new THREE.Mesh(cloudGeo, this.cloudMat);
-      main.scale.set(w, 1, l);
+      main.scale.set(w, 3.2, l);
       g.add(main);
       const puff = new THREE.Mesh(cloudGeo, this.cloudMat);
-      puff.scale.set(w * 0.55, 0.9, l * 0.7);
-      puff.position.set(0.4, 0.6, 0);
+      puff.scale.set(w * 0.55, 2.8, l * 0.7);
+      puff.position.set(1.2, 2.0, 0);
       g.add(puff);
       g.position.set(x, y, z);
       this.clouds.add(g);
@@ -249,26 +248,26 @@ export class AtmosphereController {
       transparent: true,
       opacity: 0
     });
-    const starGeo = new THREE.BoxGeometry(0.32, 0.32, 0.32);
-    for (let i = 0; i < 85; i++) {
+    const starGeo = new THREE.BoxGeometry(1.1, 1.1, 1.1);
+    for (let i = 0; i < 110; i++) {
       const m = new THREE.Mesh(starGeo, this.starMat);
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.random() * Math.PI * 0.42;
-      const r = 34 + Math.random() * 10;
+      const r = 120 + Math.random() * 45;
       m.position.set(
         Math.cos(theta) * Math.sin(phi) * r,
-        Math.cos(phi) * r * 0.65 + 8,
+        Math.cos(phi) * r * 0.65 + 28,
         Math.sin(theta) * Math.sin(phi) * r
       );
       this.stars.add(m);
     }
     scene.add(this.stars);
 
-    // Gwangalli M Drone Light Show positioned directly over Suyeong Bay / Gwangan Bridge (scaled with MAP_SCALE = 1.55)
+    // Gwangalli M Drone Light Show positioned directly over Suyeong Bay / Gwangan Bridge (scaled with MAP_SCALE = 5.0)
     this.dronePatterns = buildDronePatterns();
     this.dronesGroup = new THREE.Group();
-    this.dronesGroup.position.set(10.1, 11.8, 3.6);
-    this.dronesGroup.scale.setScalar(1.3);
+    this.dronesGroup.position.set(32.5, 38.0, 11.5);
+    this.dronesGroup.scale.setScalar(4.1);
     this.dronesGroup.visible = false;
     const droneGeo = new THREE.BoxGeometry(0.36, 0.36, 0.36);
     const palette = [0x59e6ff, 0xff70c6, 0xffe066, 0x80ffdb, 0xffffff];
@@ -321,7 +320,7 @@ export class AtmosphereController {
     this.sun.intensity = THREE.MathUtils.lerp(this.sun.intensity, this.targetMood.sunIntensity, k);
     this.sun.position.copy(this.currentSunPos);
 
-    this.sunMesh.position.copy(this.currentSunPos).normalize().multiplyScalar(36);
+    this.sunMesh.position.copy(this.currentSunPos).normalize().multiplyScalar(125);
     this.sunMesh.lookAt(0, 0, 0);
     this.sunMesh.visible = this.starMat.opacity < 0.72;
 
@@ -337,8 +336,8 @@ export class AtmosphereController {
 
     // Drift voxel clouds slowly
     for (const child of this.clouds.children) {
-      child.position.x += dt * 0.45;
-      if (child.position.x > 22) child.position.x = -22;
+      child.position.x += dt * 1.4;
+      if (child.position.x > 78) child.position.x = -78;
     }
 
     // Animate Gwangalli drone show

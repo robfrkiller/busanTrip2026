@@ -97,14 +97,14 @@ export function populateUltraBusanDetails(ctx: DetailContext) {
 
   const districtZones: [number, number, number, number, number, number][] = [
     // [minX, maxX, minZ, maxZ, count, maxH]
-    [-8.6, -4.4, -7.0, -3.2, 22, 3.6], // Sasang / Gaya
-    [-3.8, 1.4, -7.4, -4.4, 24, 4.2],  // Yeonsan / Dongnae
-    [1.8, 6.2, -7.4, -4.0, 22, 3.8],   // Suyeong / Centum north
-    [7.2, 11.8, -6.8, -3.6, 20, 4.0],  // Haeundae urban grid
-    [12.4, 16.4, -8.4, -5.2, 14, 2.8], // Gijang town
-    [-5.8, -2.6, 0.2, 2.8, 14, 3.1],   // Busan Station / Jung-gu
-    [2.6, 6.4, -2.6, -0.6, 12, 3.2],   // Gwangalli backstreets
-    [-15.6, -11.8, -6.6, -3.2, 8, 1.8] // West Busan airport warehouses
+    [-8.6, -4.4, -7.0, -3.2, 42, 3.8], // Sasang / Gaya
+    [-3.8, 1.4, -7.4, -4.4, 48, 4.4],  // Yeonsan / Dongnae
+    [1.8, 6.2, -7.4, -4.0, 44, 4.0],   // Suyeong / Centum north
+    [7.2, 11.8, -6.8, -3.6, 40, 4.2],  // Haeundae urban grid
+    [12.4, 16.4, -8.4, -5.2, 26, 2.9], // Gijang town
+    [-5.8, -2.6, 0.2, 2.8, 28, 3.2],   // Busan Station / Jung-gu
+    [2.6, 6.4, -2.6, -0.6, 22, 3.3],   // Gwangalli backstreets
+    [-15.6, -11.8, -6.6, -3.2, 16, 1.9] // West Busan airport warehouses
   ];
 
   for (const [minX, maxX, minZ, maxZ, count, maxH] of districtZones) {
@@ -153,13 +153,13 @@ export function populateUltraBusanDetails(ctx: DetailContext) {
   const sakuraPalette = [0xffb3c6, 0xffccd5, 0xff8fab];
 
   const forestZones: [number, number, number, number, number, number][] = [
-    [-8.6, -1.2, -9.8, -7.2, 34, 1.5], // Geumjeongsan ridge
-    [0.2, 4.4, -6.2, -3.6, 18, 1.2],   // Hwangnyeongsan peak
-    [9.2, 13.6, -8.8, -6.0, 22, 0.5],  // Jangsan forest
-    [11.4, 14.2, -4.4, -2.4, 14, 0.5], // Dalmaji Hill cherry trail
-    [-2.4, 1.1, 6.2, 9.6, 14, 0.5],    // Yeongdo Bongnaesan
-    [-15.8, -11.4, 0.4, 2.2, 12, 0.5], // Nakdong riverbank sakura park
-    [-8.8, -5.0, 0.6, 2.8, 12, 0.5]    // Gamcheon upper green belt
+    [-8.6, -1.2, -9.8, -7.2, 62, 1.5], // Geumjeongsan ridge
+    [0.2, 4.4, -6.2, -3.6, 32, 1.2],   // Hwangnyeongsan peak
+    [9.2, 13.6, -8.8, -6.0, 40, 0.5],  // Jangsan forest
+    [11.4, 14.2, -4.4, -2.4, 26, 0.5], // Dalmaji Hill cherry trail
+    [-2.4, 1.1, 6.2, 9.6, 24, 0.5],    // Yeongdo Bongnaesan
+    [-15.8, -11.4, 0.4, 2.2, 22, 0.5], // Nakdong riverbank sakura park
+    [-8.8, -5.0, 0.6, 2.8, 20, 0.5]    // Gamcheon upper green belt
   ];
 
   for (const [minX, maxX, minZ, maxZ, count, baseY] of forestZones) {
@@ -223,11 +223,11 @@ export function populateUltraBusanDetails(ctx: DetailContext) {
   const rockItems: { x: number; y: number; z: number; sx: number; sy: number; sz: number; hex: number }[] = [];
   const rockHex = [0x6c757d, 0x5c6773, 0x495057, 0x8d99ae];
   const rockArcs: [number, number, number, number, number][] = [
-    [2.6, 5.8, 3.0, 6.2, 12],   // Igidae / Oryukdo cliff rocks
-    [13.4, 16.4, -2.6, 0.4, 14], // Cheongsapo rocky shoreline
-    [-8.2, -3.2, 6.8, 9.8, 12],  // Songdo bay sea stacks
-    [-2.8, 1.8, 8.8, 10.6, 14],  // Yeongdo southern cliffs
-    [15.6, 17.8, -5.8, -1.6, 10] // Haedong Yonggungsa eastern cliffs
+    [2.6, 5.8, 3.0, 6.2, 22],   // Igidae / Oryukdo cliff rocks
+    [13.4, 16.4, -2.6, 0.4, 24], // Cheongsapo rocky shoreline
+    [-8.2, -3.2, 6.8, 9.8, 20],  // Songdo bay sea stacks
+    [-2.8, 1.8, 8.8, 10.6, 24],  // Yeongdo southern cliffs
+    [15.6, 17.8, -5.8, -1.6, 18] // Haedong Yonggungsa eastern cliffs
   ];
   for (const [minX, maxX, minZ, maxZ, count] of rockArcs) {
     for (let i = 0; i < count; i++) {
