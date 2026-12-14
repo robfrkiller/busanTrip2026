@@ -3,6 +3,7 @@ import * as THREE from 'three';
 type TexturePainter = (ctx: CanvasRenderingContext2D, size: number) => void;
 
 const cache = new Map<string, THREE.CanvasTexture>();
+const materialCache = new Map<string, THREE.MeshLambertMaterial>();
 
 function mulberry32(seed: number) {
   return () => {
@@ -55,6 +56,10 @@ export function getPixelMaterial(
   type: string,
   options: { color?: number; emissive?: number; emissiveIntensity?: number; transparent?: boolean; opacity?: number } = {}
 ): THREE.MeshLambertMaterial {
+  const matKey = `${type}|${options.color ?? ''}|${options.emissive ?? ''}|${options.emissiveIntensity ?? 0}|${options.transparent ? 1 : 0}|${options.opacity ?? 1}`;
+  const cachedMat = materialCache.get(matKey);
+  if (cachedMat) return cachedMat;
+
   let map: THREE.CanvasTexture | undefined;
 
   switch (type) {
@@ -210,13 +215,15 @@ export function getPixelMaterial(
     }
   }
 
-  return new THREE.MeshLambertMaterial({
+  const mat = new THREE.MeshLambertMaterial({
     map,
     emissive: options.emissive ?? 0x000000,
     emissiveIntensity: options.emissiveIntensity ?? 0,
     transparent: options.transparent ?? false,
     opacity: options.opacity ?? 1
   });
+  materialCache.set(matKey, mat);
+  return mat;
 }
 
 export function getGrassBlockMaterials(): THREE.MeshLambertMaterial[] {

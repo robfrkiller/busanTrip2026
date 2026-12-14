@@ -306,6 +306,7 @@ export class DogDuo {
       dog.legs[3].rotation.x = swing;
       dog.bodyGroup.position.y = Math.abs(Math.sin(dog.walkPhase)) * 0.14 + jumpOffset;
       dog.bodyGroup.rotation.z = Math.sin(dog.walkPhase) * 0.08;
+      dog.headGroup.rotation.z = THREE.MathUtils.lerp(dog.headGroup.rotation.z, 0, dt * 8);
     } else {
       // Idle cute breathing & slight tilt
       for (const leg of dog.legs) leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, 0, dt * 10);

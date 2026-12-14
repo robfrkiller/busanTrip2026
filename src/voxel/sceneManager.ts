@@ -182,10 +182,12 @@ export class SceneManager {
 
     this.atmosphere.update(dt);
     this.dogs.update(dt);
-    this.island?.update(dt, this.elapsed, this.activeStopIndex);
-    this.controls.update();
-    this.renderer.render(this.scene, this.camera);
-    this.callbacks.onFrame();
+    if (this.island) {
+      this.island.update(dt, this.elapsed, this.activeStopIndex);
+      this.controls.update();
+      this.renderer.render(this.scene, this.camera);
+      this.callbacks.onFrame();
+    }
   };
 
   dispose() {
