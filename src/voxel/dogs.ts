@@ -249,10 +249,6 @@ export class DogDuo {
     this.corgi.root.scale.setScalar(1.42);
     this.frenchie.root.scale.setScalar(1.42);
 
-    // Layer 2: WebGL GreaterDepth X-Ray silhouettes (ONLY render when occluded behind a 3D building!)
-    this.attachXraySilhouette(this.corgi.bodyGroup, 0xff9f43);
-    this.attachXraySilhouette(this.frenchie.bodyGroup, 0x4cc9f0);
-
     // Cute overhead locator pins so both dogs are effortless to track from far away
     this.attachLocatorPin(this.corgi.root, 0xffa94d, 2.05);
     this.attachLocatorPin(this.frenchie.root, 0x4cc9f0, 2.2);
@@ -280,29 +276,6 @@ export class DogDuo {
     this.heroPlane = this.buildHeroPlane();
     this.heroPlane.visible = false;
     this.group.add(this.heroPlane);
-  }
-
-  private attachXraySilhouette(target: THREE.Object3D, hex: number) {
-    const xrayMat = new THREE.MeshBasicMaterial({
-      color: hex,
-      transparent: true,
-      opacity: 0.54,
-      depthWrite: false,
-      depthTest: true,
-      depthFunc: THREE.GreaterDepth
-    });
-    const sourceMeshes: THREE.Mesh[] = [];
-    target.traverse((obj) => {
-      if (obj instanceof THREE.Mesh && obj.userData.kind === 'dog') {
-        sourceMeshes.push(obj);
-      }
-    });
-    for (const mesh of sourceMeshes) {
-      const ghost = new THREE.Mesh(mesh.geometry, xrayMat);
-      ghost.renderOrder = 999;
-      ghost.raycast = () => {}; // Never interfere with clicking the real dog
-      mesh.add(ghost);
-    }
   }
 
   private attachLocatorPin(root: THREE.Group, hex: number, height: number) {
