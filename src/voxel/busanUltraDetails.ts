@@ -34,7 +34,7 @@ const STOP_CLEAR_ZONES: [number, number, number][] = [
   [13.6, -6.8, 1.8],  // Luge
   [14.2, -3.2, 1.8],  // Brick
   [15.8, -4.1, 2.0],  // Lotte
-  [-6.4, 4.6, 2.0],   // Gamcheon
+  [-6.8, 6.8, 2.4],   // Gamcheon south overlook plaza
   [-5.2, 7.6, 1.8],   // Songdo
   [-3.0, 5.8, 1.8],   // Nampo
   [0.1, 8.6, 1.9],    // ARTE

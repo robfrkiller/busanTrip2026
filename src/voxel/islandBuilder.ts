@@ -329,13 +329,15 @@ export function buildBusanMap(): IslandHandle {
   v.building(16.0, -6.4, 2.6, 2.4, 2.2, 0xfdf0d5, 0xff70a6); // Lotte World Castle
   v.box(16.0, 3.8, -6.4, 0.9, 2.0, 0.9, getPixelMaterial('solidPixel', { color: 0x5aa9e6 }));
 
-  // [SOUTHWEST] Gamcheon Culture Village terraced pastel houses + Little Prince silhouette
-  v.box(-6.8, 1.0, 4.4, 4.4, 1.0, 3.8, stoneMat);
+  // [SOUTHWEST] Gamcheon Culture Village terraced pastel houses + wide open south overlook plaza
+  v.box(-6.8, 1.0, 4.2, 4.4, 1.0, 3.2, stoneMat);
+  // Open flat viewing deck in front of Gamcheon so corgi & frenchie are always 100% visible!
+  v.box(-6.8, 0.52, 6.8, 3.8, 0.12, 2.0, getPixelMaterial('solidPixel', { color: 0xe2e8f0 }), false, true);
   const gColors = [0xff9f1c, 0x56cfe1, 0xff70a6, 0xffe066, 0x9b72cf, 0x72efdd];
   for (let i = 0; i < 6; i++) {
     const col = i % 3;
     const row = Math.floor(i / 3);
-    v.building(-8.1 + col * 1.35, 3.4 + row * 1.35, 1.15, row === 0 ? 1.8 : 1.2, 1.1, gColors[i], 0x3b82f6, 1.5, false);
+    v.building(-8.1 + col * 1.35, 3.2 + row * 1.3, 1.15, row === 0 ? 1.8 : 1.2, 1.1, gColors[i], 0x3b82f6, 1.5, false);
   }
   // Tiny Little Prince (blue/gold) perched on the Gamcheon overlook
   v.box(-5.2, 1.75, 5.2, 0.28, 0.5, 0.28, getPixelMaterial('solidPixel', { color: 0x2b8a3e }));

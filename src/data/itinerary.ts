@@ -488,7 +488,7 @@ export const ITINERARY: DayItinerary[] = [
         timeLabel: '09:30 – 11:30',
         isSuggestedTime: true,
         period: 'morning',
-        position: [-6.4, 2, 4.6],
+        position: [-6.8, 1, 6.8],
         latLng: [35.0975, 129.0106],
         cameraOffset: [9, 8, 11],
         icon: '🏘️',

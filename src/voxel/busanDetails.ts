@@ -287,10 +287,11 @@ export function populateExtraBusanDetails(ctx: DetailContext): DetailResult {
   // Huinnyeoul Coastal Tunnel rock arch
   box(-2.4, 0.85, 8.8, 0.75, 0.7, 0.55, stoneMat);
 
-  // Extra Gamcheon pastel houses climbing up the hillside
+  // Extra Gamcheon pastel houses climbing up the north/west hillside (keep south overlook plaza wide open!)
   const extraGamcheon: [number, number, number][] = [
-    [-8.9, 5.2, 0xffe066], [-7.6, 5.6, 0x72efdd], [-6.1, 5.8, 0xff70a6],
-    [-8.8, 2.2, 0x9b72cf], [-5.4, 2.8, 0x56cfe1]
+    [-9.2, 4.2, 0xffe066],
+    [-8.8, 2.2, 0x9b72cf],
+    [-5.1, 2.6, 0x56cfe1]
   ];
   for (const [x, z, c] of extraGamcheon) {
     building(x, z, 0.95, 1.3, 0.9, c, 0x3b82f6, 1.0, false);
